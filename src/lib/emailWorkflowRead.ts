@@ -34,6 +34,9 @@ import {
   undoSendBlocker,
   canAcceptRisky,
   riskyAccepted,
+  daysSinceLastSend,
+  EARLY_FOLLOW_UP_MIN_DAYS,
+  tooSoonMessage,
 } from "@/lib/emailWorkflow";
 import { loadEmailSettings } from "@/lib/emailSettingsStore";
 import { creditsUsedThisMonth } from "@/lib/emailCheckRun";
@@ -62,6 +65,10 @@ export interface EmailLeadState {
   inbox: SendingInboxView | null;
   followUpDueToday: boolean;
   sequence: string;
+  // "Send now": the next follow-up while it is not due yet — the email, once
+  // enough days have passed since the last send, or why it is too soon. Null
+  // when there is no follow-up waiting (or it is already due).
+  sendEarly: { toSend: EmailToSend | null; tooSoon: string | null } | null;
 }
 
 type LeadWithSends = Lead & { emailSends: EmailSend[] };
@@ -79,7 +86,20 @@ export function emailLeadState(
   const next = status === "in_sequence" ? nextFollowUp(lead.emailSends, settings) : null;
   const inbox = inboxForLead(lead, inboxes);
   const send = emailToSend(lead, tier, lead.emailSends, settings, now, inbox);
+  const notDue = next !== null && !isDueBy(next.dueAt, now);
+  let sendEarly: EmailLeadState["sendEarly"] = null;
+  if (notDue) {
+    const days = daysSinceLastSend(lead.emailSends, now) ?? 0;
+    if (days < EARLY_FOLLOW_UP_MIN_DAYS) {
+      sendEarly = { toSend: null, tooSoon: tooSoonMessage(days) };
+    } else {
+      const early = emailToSend(lead, tier, lead.emailSends, settings, now, inbox, { early: true });
+      // Blocked for another reason (risky paused, no inbox…): no Send now.
+      if (isEmailToSend(early)) sendEarly = { toSend: early, tooSoon: null };
+    }
+  }
   return {
+    sendEarly,
     status,
     toSend: isEmailToSend(send) ? send : null,
     sendBlocked: send !== null && "blocked" in send ? send.blocked : null,
@@ -209,6 +229,7 @@ export async function emailPanelProps(lead: LeadWithSends, now = new Date()): Pr
     sequence: state.sequence,
     toSend: state.toSend,
     sendBlocked: state.sendBlocked,
+    sendEarly: state.sendEarly,
     starters: startersRemaining(settings),
     inbox: state.inbox ? { id: state.inbox.id, address: state.inbox.address } : null,
     inboxes: inboxes.map((i) => ({ id: i.id, address: i.address })),
