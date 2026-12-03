@@ -448,7 +448,10 @@ export type MarkSentResult =
 // and the count comes back so it can say so.
 export async function markEmailSent(
   leadId: string,
-  sent: { step: number; subject: string; body: string; inboxId?: string },
+  // early: "Send now" on a follow-up not yet due — allowed once enough days
+  // have passed since the last email (sendBlocker). The next one is then
+  // timed from today, as every follow-up is timed from the last send.
+  sent: { step: number; subject: string; body: string; inboxId?: string; early?: boolean },
 ): Promise<MarkSentResult> {
   const lead = await loadLead(leadId);
   if (!lead) return { ok: false, error: "That lead no longer exists." };
@@ -456,7 +459,7 @@ export async function markEmailSent(
   if (suppressed) return { ok: false, error: suppressedMessage(suppressed) };
   const settings = await loadEmailSettings();
   const now = new Date();
-  const next = sendBlocker(lead, leadTier(lead), lead.emailSends, settings, now);
+  const next = sendBlocker(lead, leadTier(lead), lead.emailSends, settings, now, { early: sent?.early === true });
   if ("blocked" in next) return { ok: false, error: next.blocked };
   if (sent?.step !== next.step) return { ok: false, error: "The page was out of date — reload it and send again." };
 

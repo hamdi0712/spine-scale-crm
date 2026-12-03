@@ -568,6 +568,26 @@ export function isDueBy(dueAt: Date, now: Date): boolean {
   return dueAt.getTime() <= endOfToday.getTime();
 }
 
+// "Send now": a follow-up that is not due yet may still go by hand, but only
+// once this many whole calendar days have passed since the last email.
+export const EARLY_FOLLOW_UP_MIN_DAYS = 3;
+
+// Whole calendar days, in the server's zone, from the last email sent to
+// now — the way isDueBy counts. 0 the same day.
+export function daysSinceLastSend(sends: EmailSendView[], now: Date): number | null {
+  if (sends.length === 0) return null;
+  const last = sends.reduce((a, b) => (b.step > a.step ? b : a));
+  const from = new Date(last.sentAt);
+  from.setHours(0, 0, 0, 0);
+  const to = new Date(now);
+  to.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((to.getTime() - from.getTime()) / 86_400_000));
+}
+
+export function tooSoonMessage(days: number): string {
+  return `Too soon (sent ${days === 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`})`;
+}
+
 export type EmailWorkflowStatus = EmailLeadStatus;
 
 // Where a lead stands, by the first rule that applies. Ready only once every
@@ -608,6 +628,9 @@ export function sendBlocker(
   sends: EmailSendView[],
   settings: Pick<EmailSettingsValues, "followUpDelayDays" | "followUpDelaysDays" | "followUpTemplates">,
   now: Date,
+  // "Send now": the next follow-up before it is due, allowed once
+  // EARLY_FOLLOW_UP_MIN_DAYS have passed since the last email.
+  opts: { early?: boolean } = {},
 ): { step: number } | { blocked: string } {
   const status = emailWorkflowStatus(lead, tier, sends);
   if (status === "ready") return { step: 0 };
@@ -616,7 +639,14 @@ export function sendBlocker(
     if (lead.emailStatus === "risky" && !riskyAccepted(lead)) return { blocked: "The risky address is no longer accepted — follow-ups are paused." };
     const next = nextFollowUp(sends, settings);
     if (!next) return { blocked: "Every follow-up has been sent." };
-    if (!isDueBy(next.dueAt, now)) return { blocked: `Follow-up ${next.n} is not due until ${next.dueAt.toDateString()}.` };
+    if (!isDueBy(next.dueAt, now)) {
+      if (opts.early) {
+        const days = daysSinceLastSend(sends, now) ?? 0;
+        if (days < EARLY_FOLLOW_UP_MIN_DAYS) return { blocked: `${tooSoonMessage(days)}.` };
+        return { step: next.n };
+      }
+      return { blocked: `Follow-up ${next.n} is not due until ${next.dueAt.toDateString()}.` };
+    }
     return { step: next.n };
   }
   if (status === "check_email") {
@@ -737,8 +767,10 @@ export function emailToSend(
   settings: EmailSettingsValues,
   now: Date,
   inbox: SendingInboxView | null,
+  // "Send now": the next follow-up before it is due (see sendBlocker).
+  opts: { early?: boolean } = {},
 ): EmailToSend | { blocked: string } | null {
-  const next = sendBlocker(lead, tier, sends, settings, now);
+  const next = sendBlocker(lead, tier, sends, settings, now, opts);
   if ("blocked" in next) return null;
   if (!inbox) return { blocked: "No sending inbox — add one in Settings → Email." };
   const sender = senderFor(inbox, settings);

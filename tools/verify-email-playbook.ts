@@ -12,7 +12,7 @@ import {
   validateContact,
   ContactLead,
 } from "../src/lib/emailRules";
-import { DEFAULT_EMAIL_SETTINGS, emailStatusReasons, emailWorkflowStatus, nextFollowUp } from "../src/lib/emailWorkflow";
+import { DEFAULT_EMAIL_SETTINGS, EARLY_FOLLOW_UP_MIN_DAYS, daysSinceLastSend, emailStatusReasons, emailWorkflowStatus, nextFollowUp, tooSoonMessage } from "../src/lib/emailWorkflow";
 
 let failures = 0;
 function check(label: string, passed: boolean, detail = ""): void {
@@ -131,6 +131,15 @@ const t0 = new Date("2026-11-01T10:00:00Z");
 const day = (n: number) => new Date(t0.getTime() + n * 86_400_000);
 check("follow-up 1 is due 3 days after Email 1", nextFollowUp([{ step: 0, sentAt: t0 }], s)?.dueAt.getTime() === day(3).getTime());
 check("follow-up 2 is due 5 days after follow-up 1 (day 8)", nextFollowUp([{ step: 0, sentAt: t0 }, { step: 1, sentAt: day(3) }], s)?.dueAt.getTime() === day(8).getTime());
+
+console.log("\nSend now (early follow-up)");
+check("Send now needs three days since the last email", EARLY_FOLLOW_UP_MIN_DAYS === 3);
+check("days since the last send counts calendar days from the latest step",
+  daysSinceLastSend([{ step: 0, sentAt: t0 }, { step: 1, sentAt: day(3) }], day(5)) === 2 && daysSinceLastSend([], day(5)) === null);
+check("same day is 0", daysSinceLastSend([{ step: 0, sentAt: t0 }], t0) === 0);
+check("the too-soon wording", tooSoonMessage(1) === "Too soon (sent 1 day ago)" && tooSoonMessage(2) === "Too soon (sent 2 days ago)" && tooSoonMessage(0) === "Too soon (sent today)");
+check("follow-up 1 sent early (day 4, due day 8) puts follow-up 2 due five days from that send (day 9)",
+  nextFollowUp([{ step: 0, sentAt: t0 }, { step: 1, sentAt: day(4) }], { ...s, followUpDelaysDays: [8, 5] })?.dueAt.getTime() === day(9).getTime());
 
 console.log("\nInbox display name");
 check("amer@ vs Hamdi Domangcag warns", inboxNameMismatch("amer@spinescale.co", "Hamdi Domangcag"));

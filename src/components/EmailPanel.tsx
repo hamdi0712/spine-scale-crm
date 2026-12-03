@@ -54,6 +54,9 @@ export interface EmailPanelProps {
   starters: string[];
   // There is an email to send, but it cannot go yet: why.
   sendBlocked: string | null;
+  // "Send now": the next follow-up while it is not due — the email, once
+  // enough days have passed since the last send, or why it is too soon.
+  sendEarly: { toSend: EmailToSend | null; tooSoon: string | null } | null;
   // The inbox it goes from, the ones it could go from, whether it can still
   // be changed (only before Email 1), and that inbox's count today.
   inbox: { id: string; address: string } | null;
@@ -130,6 +133,7 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
   const sentAny = p.sends.length > 0;
   const dirty = subject !== (p.subject ?? "") || body !== (p.body ?? "");
   const closed = p.status === "stopped" || p.status === "replied";
+  const [showEarly, setShowEarly] = useState(false);
 
   // The inbox Approve just gave, shown at once rather than waiting on the
   // refresh. The page's own value wins as soon as it has one; any other
@@ -503,6 +507,39 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
         </div>
       )}
       {p.sendBlocked && !p.toSend && <p className="text-sm text-bad">{p.sendBlocked}</p>}
+
+      {/* Not due yet: send the next follow-up now, once enough days have passed. */}
+      {!p.toSend && p.sendEarly && !closed && (
+        <div>
+          {!showEarly || !p.sendEarly.toSend ? (
+            <button
+              type="button"
+              className="btn disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!p.sendEarly.toSend}
+              onClick={() => setShowEarly(true)}
+              title={p.sendEarly.tooSoon ?? "Send the next follow-up before it is due"}
+            >
+              {p.sendEarly.toSend ? "Send now" : p.sendEarly.tooSoon}
+            </button>
+          ) : (
+            <div className="rounded-[10px] border border-accent/30 bg-accent/5 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-medium">{p.sendEarly.toSend.label} — sending early</p>
+                <button type="button" className="ml-auto text-xs text-muted hover:text-ink" onClick={() => setShowEarly(false)}>
+                  Cancel
+                </button>
+              </div>
+              <div className="mt-2 rounded-lg bg-surface px-3 py-2 text-xs leading-relaxed">
+                <p className="font-medium">{p.sendEarly.toSend.subject}</p>
+                <p className="mt-1 whitespace-pre-wrap text-muted">{p.sendEarly.toSend.body}</p>
+              </div>
+              <div className="mt-2.5">
+                <EmailSendButtons leadId={p.leadId} toSend={p.sendEarly.toSend} early inboxSentToday={p.inboxSentToday} inboxLimit={p.inboxLimit} inboxRiskySentToday={p.inboxRiskySentToday} riskyLimit={p.riskyLimit} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {sentAny && (
         <div>

@@ -21,6 +21,7 @@ export default function EmailSendButtons({
   inboxRiskySentToday = 0,
   riskyLimit = 0,
   compact = false,
+  early = false,
 }: {
   leadId: string;
   toSend: EmailToSend;
@@ -32,6 +33,8 @@ export default function EmailSendButtons({
   inboxRiskySentToday?: number;
   riskyLimit?: number;
   compact?: boolean;
+  // "Send now": a follow-up marked sent before it is due.
+  early?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -79,7 +82,7 @@ export default function EmailSendButtons({
     }
     setError(null);
     start(async () => {
-      const r = await markEmailSent(leadId, { step: toSend.step, subject: toSend.subject, body: toSend.body, inboxId: toSend.inboxId });
+      const r = await markEmailSent(leadId, { step: toSend.step, subject: toSend.subject, body: toSend.body, inboxId: toSend.inboxId, ...(early ? { early: true } : {}) });
       if (!r.ok) setError(r.error);
       router.refresh();
     });
