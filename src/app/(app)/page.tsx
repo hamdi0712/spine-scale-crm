@@ -43,6 +43,7 @@ import { loadInboxes, sentTodayByInbox } from "@/lib/emailInboxes";
 import ActivityFeed from "@/components/ActivityFeed";
 import { connectorUndoIds } from "@/lib/mcpWrites";
 import BusinessHoursPanel, {
+  BusinessHoursStrip,
   NextOpenLine,
   BusinessHoursChip,
 } from "@/components/BusinessHoursPanel";
@@ -54,6 +55,9 @@ import KpiCard, { Kpi, KpiTone } from "@/components/KpiCard";
 import MotivationalLine, {
   MotivationalLineFallback,
 } from "@/components/MotivationalLine";
+import NowRows, { type NowRow } from "@/components/NowRows";
+import { loadEmailView } from "@/lib/emailWorkflowRead";
+import { emailPipelineIds } from "@/lib/emailBucketsRead";
 import PipelineDonut from "@/components/PipelineDonut";
 import TodaysFocus from "@/components/TodaysFocus";
 import UsNightMap from "@/components/UsNightMap";
@@ -447,7 +451,16 @@ export default async function DashboardPage() {
 
           {/* The banner is the one lit surface inside a white card: a shallow
               blue gradient with a pale edge, so the headline sits on glass
-              rather than on a flat tint. */}
+              rather than on a flat tint.
+
+              On a phone the banner and the list below give way to three rows
+              of the same glass (NowRows). */}
+          <div className="mt-4 md:hidden">
+            <Suspense fallback={<NowRowsFallback />}>
+              <PhoneNow summary={summary} total={focus.length} />
+            </Suspense>
+          </div>
+          <div className="max-md:hidden">
           <div className="glass-panel mt-4 max-md:mt-5 flex items-center gap-4 !rounded-[18px] p-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--glass-chip-strong)] text-accent shadow-[0_1px_2px_rgba(28,27,39,0.07)]">
               <Icon name="bell" />
@@ -473,6 +486,7 @@ export default async function DashboardPage() {
 
           <h3 className="mb-2 mt-5 max-md:mb-3 max-md:mt-6 text-sm font-semibold">Today&rsquo;s focus</h3>
           <TodaysFocus visible={visible} hidden={hidden} />
+          </div>
         </section>
 
         {/* The one dark surface on the dashboard, and it earns it by being
@@ -502,7 +516,11 @@ export default async function DashboardPage() {
               this being h-full: a percentage height has to resolve against a
               parent that has one, and a grid item stretched to its row does
               not reliably hand its children that. Flex sizing does not care. */}
-          <div className="relative flex flex-1 flex-col">
+          <div className="relative md:hidden">
+            <h2 className="sr-only">US business hours</h2>
+            <BusinessHoursStrip />
+          </div>
+          <div className="relative flex flex-1 flex-col max-md:hidden">
             <div className="flex items-center justify-between gap-3">
               <h2 className="display flex items-center gap-3 text-xl font-semibold text-white">
                 <span
@@ -603,6 +621,56 @@ export default async function DashboardPage() {
           </div>
         </section>
       </div>
+    </div>
+  );
+}
+
+// The phone's Now rows. The two email counts are the Pipeline's own — the same
+// rows, so a number here is the number of cards its button opens on.
+async function PhoneNow({ summary, total }: { summary: ReturnType<typeof summariseFocus>; total: number }) {
+  const [view, inPipeline] = await Promise.all([loadEmailView(), emailPipelineIds()]);
+  const live = view.rows.filter((r) => inPipeline.has(r.id) && r.stage !== "LOST");
+  const due = live.filter((r) => r.followUpDueToday);
+  const ready = live.filter((r) => r.status === "ready");
+  const rows: NowRow[] = [
+    {
+      key: "due",
+      n: due.length,
+      label: due.length === 1 ? "Follow-up due" : "Follow-ups due",
+      detail: due[0] ? `Next up: ${due[0].shortName}` : "",
+      empty: "No follow-ups due",
+      href: "/pipeline?channel=email&tab=due",
+      hue: "var(--c-accent)",
+    },
+    {
+      key: "ready",
+      n: ready.length,
+      label: ready.length === 1 ? "Email ready to send" : "Emails ready to send",
+      detail: ready[0] ? `Next up: ${ready[0].shortName}` : "",
+      empty: "No new emails ready",
+      href: "/pipeline?channel=email&tab=ready",
+      hue: "var(--c-teal)",
+    },
+    {
+      key: "tasks",
+      n: summary.overdue || total,
+      label: summary.overdue > 0 ? (summary.overdue === 1 ? "Item overdue" : "Items overdue") : "On today\u2019s list",
+      detail: summary.detail.replace(/\.$/, ""),
+      empty: "Nothing else due today",
+      href: summary.cta?.href ?? "/activities",
+      hue: summary.overdue > 0 ? "var(--c-bad)" : "var(--c-warn)",
+    },
+  ];
+  return <NowRows rows={rows} />;
+}
+
+// Three panes of the rows' own height, so nothing below moves as they arrive.
+function NowRowsFallback() {
+  return (
+    <div className="space-y-1.5" aria-hidden>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="glass-panel h-[57px]" />
+      ))}
     </div>
   );
 }

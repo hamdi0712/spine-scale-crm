@@ -132,11 +132,11 @@ export function MobileTopBar() {
   // set off by whitespace rather than a divider or a frosted background.
   if (pathname === "/") {
     return (
-      <header className="px-5 pt-[calc(env(safe-area-inset-top)+27px)] md:hidden">
+      <header className="px-4 pt-[calc(env(safe-area-inset-top)+10px)] md:hidden">
         <div className="flex h-11 items-center gap-3">
-          <Link href="/" aria-label="Dashboard" className="flex shrink-0 items-center gap-3">
-            <LogoIconChip className="!h-11 !w-11 !rounded-[11px]" />
-            <span className="display text-[20px] font-semibold text-ink">Spine Scale</span>
+          <Link href="/" aria-label="Dashboard" className="flex shrink-0 items-center gap-2.5">
+            <LogoIconChip className="!h-8 !w-8 !rounded-[8px]" />
+            <span className="display text-[16px] font-medium text-ink">Spine Scale</span>
           </Link>
           <div className="flex-1" />
           <JobPill variant="topbar" />

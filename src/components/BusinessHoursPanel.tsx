@@ -131,6 +131,32 @@ export default function BusinessHoursPanel({ leadCounts = {} }: { leadCounts?: R
   );
 }
 
+// The phone's version: four clocks in one line over the map. The dot is the
+// whole state — green open, amber in the hour before, dim closed — and the
+// words for it are there for a screen reader.
+export function BusinessHoursStrip() {
+  const now = useNow();
+  return (
+    <ul className="grid grid-cols-4 divide-x divide-white/[0.12]">
+      {US_TIME_ZONES.map((zone) => {
+        const hours = now ? businessHours(now, zone.id) : null;
+        return (
+          <li key={zone.id} className="min-w-0 text-center">
+            <span className="flex items-center justify-center gap-1.5 text-[11px] leading-4 text-white/70">
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[hours?.state ?? "closed"]}`} aria-hidden />
+              <span className="truncate">{zone.label}</span>
+            </span>
+            <span className="mt-0.5 block whitespace-nowrap text-[13.5px] font-medium leading-5 text-white">
+              {now ? fmtTimeInZone(now, zone.id) : "\u2014:\u2014"}
+            </span>
+            <span className="sr-only">{hours?.label}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 // ─── The big monitor ───────────────────────────────────────────────────────
 
 // From the wide breakpoint up the tiles have the room to say more than the

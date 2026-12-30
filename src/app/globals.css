@@ -2460,6 +2460,46 @@ html[data-mode="pro"] :is(.helper-text, .guided-only):first-child + * {
   }
 }
 
+/* ─── The Dashboard, compact on a phone ───────────────────────────────────
+   The big monitor's compact dashboard (.dash-compact above), at a phone's
+   width: small corners, medium weight where there was semibold, and the cards
+   close together. */
+@media (max-width: 767px) {
+  .dash-compact {
+    padding-top: 0 !important;
+  }
+  .dash-compact h1.display { font-size: 21px; font-weight: 500; letter-spacing: -0.015em; }
+  .dash-compact h1.display + p { margin-top: 3px; font-size: 12.5px; line-height: 18px; }
+  main .dash-compact h2.display.text-xl { font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: -0.005em; }
+
+  .dash-compact > .mt-4,
+  .dash-compact > .mt-5,
+  .dash-compact > .mt-6 { margin-top: 12px !important; }
+  .dash-compact > .grid { gap: 10px !important; }
+
+  .dash-compact :is(.card, .hero-navy, .card-kpi) { border-radius: 12px; box-shadow: none; }
+  .dash-compact :is(section.card, .hero-navy) { padding: 12px 14px; }
+  .dash-compact section.card:has(.glass-panel) { padding: 11px 10px 10px; }
+  .dash-compact section.card:has(.glass-panel) > :first-child { padding-inline: 4px; }
+  .dash-compact section.card:has(.glass-panel) > .mt-4 { margin-top: 10px; }
+  .dash-compact section .mb-5 { margin-bottom: 10px; }
+  .dash-compact .glass-panel { border-radius: 10px; }
+
+  .dash-compact .segment { height: 36px; min-height: 36px; padding: 3px; border-radius: 9px; }
+  .dash-compact .segment-item { height: 28px; border-radius: 7px; }
+
+  .dash-compact .card-kpi.kpi-compact { padding: 11px 12px; }
+  .dash-compact .card-kpi .font-medium.text-muted { font-weight: 400; letter-spacing: -0.005em; }
+  .dash-compact .card-kpi .text-\[28px\] { margin-top: 3px; font-size: 23px; font-weight: 500; letter-spacing: -0.03em; }
+  .dash-compact .card-kpi .mt-2.flex { margin-top: 5px; font-size: 11.5px; }
+  .dash-compact .card-kpi .kpi-mark { width: 26px; height: 26px; }
+  .dash-compact .card-kpi .kpi-mark svg { width: 13px; height: 13px; }
+
+  .dash-compact section .text-sm { font-size: 13px; }
+  .dash-compact section .text-sm.font-medium { font-weight: 400; }
+  .dash-compact section .num.font-semibold { font-weight: 500; }
+}
+
 /* PhoneLimit: a list past its first pages is not drawn. */
 @media (max-width: 767px) {
   .m-limit[data-pages="1"] > :first-child > :nth-child(n + 26),
