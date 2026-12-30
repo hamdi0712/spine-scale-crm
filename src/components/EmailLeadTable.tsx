@@ -416,7 +416,8 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
       </ul>
 
       {/* A phone gets a card per clinic, under a head of its own. A card is
-          the name its emails use and which email is up, then the next move and
+          the name its emails use and which email is up, the address, then the
+          next move and
           the inbox it goes from. The whole card opens the lead, where the send
           buttons are docked under the thumb; on the card they would be three
           more things to press thirty times over, one of which marks an email
@@ -722,7 +723,7 @@ function PhoneCard({ row, tagLost, inboxOrder }: { row: EmailLeadRow; tagLost: b
             className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${row.icpTier && row.icpTier in TIER_DOT ? TIER_DOT[row.icpTier as "A" | "B" | "C"] : "bg-line"}`}
             aria-label={row.icpTier ? `${row.icpTier}-tier` : "Not scored"}
           />
-          <span className="line-clamp-2 text-[16px] font-medium leading-[22px] text-ink">{row.shortName}</span>
+          <span className="line-clamp-3 text-[16px] font-medium leading-[22px] text-ink">{row.shortName}</span>
         </span>
         <span className="shrink-0">
           {row.toSend ? (
@@ -736,7 +737,11 @@ function PhoneCard({ row, tagLost, inboxOrder }: { row: EmailLeadRow; tagLost: b
           )}
         </span>
       </span>
-      <span className="mt-3.5 flex items-center justify-between gap-3 pl-[18px] text-[13px]">
+      {/* Its own line, the card's full width, so a long address is read whole. */}
+      <span className={`mt-1 block truncate pl-[18px] text-sm ${row.email && !row.form ? "text-ink-soft" : "text-muted"}`}>
+        {row.form ? "Contact form" : (row.email ?? "No email yet")}
+      </span>
+      <span className="mt-3 flex items-center justify-between gap-3 pl-[18px] text-[13px]">
         <span className="flex min-w-0 items-center gap-2 [&>*]:!ml-0">
           <span className={`min-w-0 truncate ${waiting ? "text-muted" : "font-medium text-accent"}`}>
             {next}
