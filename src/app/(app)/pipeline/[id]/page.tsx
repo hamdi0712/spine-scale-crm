@@ -59,6 +59,7 @@ import {
   IconBrandLinkedin,
   IconClockHour4,
   IconMail,
+  IconBuilding,
   IconMapPin,
   IconPhone,
   IconSend,
@@ -86,7 +87,9 @@ import { OPEN_TASK_STATUSES } from "@/lib/tasks";
 import { moveTaskStatus } from "@/lib/actions/tasks";
 import StageSelect from "@/components/StageSelect";
 import DetailsCard from "@/components/DetailsCard";
+import { EMAIL_LEAD_NEXT } from "@/lib/emailChannel";
 import MobileFold from "@/components/MobileFold";
+import ReachTiles, { type ReachItem } from "@/components/ReachTiles";
 import DropdownMenu from "@/components/DropdownMenu";
 import { MENU_ROW, MENU_ROW_DANGER } from "@/lib/menuItem";
 import IcpScorecardV2 from "@/components/IcpScorecardV2";
@@ -273,7 +276,7 @@ export default async function LeadDetailPage({
                         key={d.id}
                         href={`/pipeline/${d.id}`}
                         title={d.by === "domain" ? "Same website domain" : "Same contact, same state"}
-                        className={`inline-flex h-[22px] items-center rounded-full px-2.5 text-xs font-medium hover:underline ${
+                        className={`inline-flex h-[22px] items-center rounded-full px-2.5 text-xs font-medium hover:underline max-md:block max-md:max-w-full max-md:truncate max-md:leading-[22px] ${
                           t.kind === "duplicate" ? "bg-warn-soft text-warn" : "bg-wash text-muted"
                         }`}
                       >
@@ -375,7 +378,19 @@ export default async function LeadDetailPage({
         {/* The strip: where the lead stands, then the readings worth a glance,
             each an icon, a figure and a word — divided, not boxed, so two
             facts read as complete as four. */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-b-2xl border-t border-line/70 bg-wash/50 px-6 py-3 text-sm max-md:px-4 sm:[&>*+*]:border-l sm:[&>*+*]:border-line sm:[&>*+*]:pl-5">
+        <PhoneStats
+          status={emailProps ? <EmailStatusBadge status={emailProps.status} /> : null}
+          next={emailProps ? EMAIL_LEAD_NEXT[emailProps.status] : null}
+          facts={[
+            lead.reviewCount !== null ? { value: String(lead.reviewCount), label: lead.reviewCount === 1 ? "Review" : "Reviews" } : null,
+            lead.staffCountRaw !== null ? { value: String(lead.staffCountRaw), label: "Staff" } : null,
+            adsCount ? { value: adsCount[1], label: adsCount[1] === "1" ? "Meta ad" : "Meta ads" } : null,
+          ].filter((f): f is { value: string; label: string } => f !== null)}
+        />
+        <div className="border-t border-line/70 p-3 md:hidden">
+          <ReachTiles items={reachItems(lead)} />
+        </div>
+        <div className="max-md:hidden flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-b-2xl border-t border-line/70 bg-wash/50 px-6 py-3 text-sm max-md:px-4 sm:[&>*+*]:border-l sm:[&>*+*]:border-line sm:[&>*+*]:pl-5">
           {emailProps ? <EmailStatusBadge status={emailProps.status} /> : <StageBadge stage={lead.stage} />}
           {lead.reviewCount !== null && (
             <span className="flex items-center gap-1.5" title={lead.reviewsCheckedAt ? `Read ${fmtDateTime(lead.reviewsCheckedAt)}` : undefined}>
@@ -420,7 +435,7 @@ export default async function LeadDetailPage({
       <div className="mt-6 grid items-start gap-6 max-md:mt-3 max-md:grid-cols-1 max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_340px] wide:mt-4 wide:gap-4 wide:grid-cols-[minmax(0,1fr)_380px]">
         {/* ─── The main column: reach out, the message, the details ────── */}
         <div className="min-w-0 space-y-6 max-md:contents max-md:space-y-0 wide:space-y-4">
-          <section aria-labelledby="reach-out" className="m-bare card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px]">
+          <section aria-labelledby="reach-out" className={`m-bare card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px] ${contactForm || lead.connectionRequestSentAt || lead.linkedinUrl || lead.companyLinkedinUrl ? "" : "max-md:hidden"}`}>
             <div className="max-md:hidden">
             <SectionTitle
               id="reach-out"
@@ -437,14 +452,7 @@ export default async function LeadDetailPage({
               Reach out
             </SectionTitle>
             </div>
-            <div className="m-pill-row flex flex-wrap items-center gap-2 max-md:!mt-0">
-              {/* The one thing a phone does that a laptop does not. */}
-              {lead.phone && (
-                <a href={`tel:${lead.phone.replace(/[^+\d]/g, "")}`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-wash px-3 text-sm font-medium text-ink md:hidden">
-                  <IconPhone size={16} stroke={1.75} aria-hidden className="text-muted" />
-                  Call
-                </a>
-              )}
+            <div className="flex flex-wrap items-center gap-2 max-md:!mt-0 max-md:[&>a]:hidden max-md:[&>:not(a)]:min-h-[44px] max-md:[&>:not(a)]:flex-1 max-md:[&>:not(a)]:justify-center">
               {lead.websiteUrl && (
                 <a href={lead.websiteUrl} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-wash px-3 text-sm font-medium text-ink transition-colors hover:bg-line/60">
                   <IconWorld size={16} stroke={1.75} aria-hidden className="text-muted" />
@@ -1077,6 +1085,81 @@ function SummaryItem({
     <div className={`min-w-0 ${wide ? "col-span-2" : ""}`}>
       <dt className="text-xs text-muted">{label}</dt>
       <dd className={`mt-1 text-sm text-ink ${num ? "num" : ""}`}>{empty ? <span className="text-muted">—</span> : children}</dd>
+    </div>
+  );
+}
+
+// Everywhere this clinic can be reached, for the phone's tiles.
+function reachItems(lead: {
+  clinicName: string;
+  location: string | null;
+  phone: string | null;
+  websiteUrl: string | null;
+  facebookUrl: string | null;
+  facebookPageId: string | null;
+  metaAdsSignal: string | null;
+  linkedinUrl: string | null;
+  companyLinkedinUrl: string | null;
+}): ReachItem[] {
+  const ads = metaAdLibraryLink(lead);
+  const running = /· (\d+\+?) active/.exec(ads.label)?.[1] ?? null;
+  const host = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "");
+  const items: (ReachItem | null)[] = [
+    lead.phone
+      ? { key: "call", label: "Call", detail: lead.phone, href: `tel:${lead.phone.replace(/[^+\d]/g, "")}`, icon: <IconPhone size={18} stroke={1.75} />, hue: "var(--c-ok)" }
+      : null,
+    lead.websiteUrl
+      ? { key: "site", label: "Website", detail: host(lead.websiteUrl), href: lead.websiteUrl, icon: <IconWorld size={18} stroke={1.75} />, hue: "var(--c-accent)" }
+      : null,
+    lead.linkedinUrl
+      ? { key: "li", label: "LinkedIn", detail: "Profile", href: lead.linkedinUrl, icon: <IconBrandLinkedin size={18} stroke={1.75} />, hue: "var(--c-indigo)" }
+      : null,
+    lead.companyLinkedinUrl
+      ? { key: "co", label: "Company", detail: "LinkedIn page", href: lead.companyLinkedinUrl, icon: <IconBuilding size={18} stroke={1.75} />, hue: "var(--c-indigo)" }
+      : null,
+    lead.facebookUrl
+      ? { key: "fb", label: "Facebook", detail: "Page", href: lead.facebookUrl, icon: <IconBrandFacebookFilled size={18} />, hue: "76 141 255" }
+      : null,
+    { key: "ads", label: "Ads", detail: running ? `${running} active` : "Ad Library", badge: running, href: ads.href, icon: <IconSpeakerphone size={18} stroke={1.75} />, hue: "var(--c-pink)" },
+    {
+      key: "map",
+      label: "Maps",
+      // The town and state, out of the full address.
+      detail: lead.location ? lead.location.split(",").slice(-2).join(",").replace(/\s*\d{5}(-\d{4})?\s*$/, "").trim() : null,
+      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([lead.clinicName, lead.location].filter(Boolean).join(" "))}`,
+      icon: <IconMapPin size={18} stroke={1.75} />,
+      hue: "var(--c-warn)",
+    },
+  ];
+  return items.filter((i): i is ReachItem => i !== null);
+}
+
+// The phone's strip of readings: equal columns, however many there are. With
+// nothing but the status, the next step takes the room beside it.
+function PhoneStats({ status, next, facts }: { status: React.ReactNode; next: string | null; facts: { value: string; label: string }[] }) {
+  if (!status && facts.length === 0) return null;
+  if (facts.length === 0) {
+    return (
+      <div className="flex items-center justify-between gap-3 border-t border-line/70 px-4 py-3 md:hidden">
+        {status}
+        <span className="truncate text-[13px] text-muted">{next}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-stretch divide-x divide-line/70 border-t border-line/70 py-2.5 text-center md:hidden">
+      {status && (
+        <div className="flex min-w-0 shrink-0 grow flex-col items-center justify-center gap-1 px-3">
+          {status}
+          <span className="text-xs text-muted">Email</span>
+        </div>
+      )}
+      {facts.map((f) => (
+        <div key={f.label} className="flex min-w-0 flex-1 flex-col items-center justify-center px-2">
+          <span className="num text-[17px] font-semibold leading-6 text-ink">{f.value}</span>
+          <span className="truncate text-xs text-muted">{f.label}</span>
+        </div>
+      ))}
     </div>
   );
 }

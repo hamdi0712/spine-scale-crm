@@ -377,9 +377,12 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
               </div>
             </div>
           ) : p.opener === null ? (
-            <button type="button" disabled={pending} className="btn-primary disabled:opacity-50" onClick={() => run(() => generateEmailOpener(p.leadId))}>
-              {pending ? "Drafting…" : "Draft the opener"}
-            </button>
+            <div className="m-dock">
+              {error && <p className="mb-2 text-xs text-bad md:hidden">{error}</p>}
+              <button type="button" disabled={pending} className="btn-primary disabled:opacity-50 max-md:w-full" onClick={() => run(() => generateEmailOpener(p.leadId))}>
+                {pending ? "Drafting…" : "Draft the opener"}
+              </button>
+            </div>
           ) : (
             <>
               <div className={`rounded-[10px] bg-wash/70 px-4 py-3 ${tucked}`}>
@@ -454,7 +457,7 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
                 </div>
               )}
 
-              <div className={`flex flex-wrap items-center gap-2 ${dirty || !p.approved ? "m-dock m-dock-end" : ""}`}>
+              <div className={`flex flex-wrap items-center gap-2 ${dirty || !p.approved ? "m-dock m-dock-end" : "m-fill"}`}>
                 {error && (dirty || !p.approved) && <p className="order-first w-full text-xs text-bad md:hidden">{error}</p>}
                 {dirty ? (
                   <button type="button" disabled={pending} className="btn-primary disabled:opacity-50" onClick={() => run(() => saveEmailDraft(p.leadId, { subject, body }))}>
@@ -524,7 +527,7 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
           {!showEarly || !p.sendEarly.toSend ? (
             <button
               type="button"
-              className="btn disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn disabled:cursor-not-allowed disabled:opacity-50 max-md:w-full max-md:justify-center"
               disabled={!p.sendEarly.toSend}
               onClick={() => setShowEarly(true)}
               title={p.sendEarly.tooSoon ?? "Send the next follow-up before it is due"}
@@ -582,7 +585,7 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
       )}
       {sentAny && !closed && (
         <div className="space-y-3 border-t border-line/60 pt-4">
-          <div className="flex flex-wrap gap-2">
+          <div className="m-fill flex flex-wrap gap-2">
             <button type="button" className="btn" onClick={() => setReplyOpen((o) => !o)}>
               {replyOpen ? "Cancel" : "Replied"}
             </button>

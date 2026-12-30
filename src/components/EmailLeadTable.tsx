@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { IconChevronRight, IconLayoutGrid, IconList, IconMail, IconMapPin, IconSearch } from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal, IconChevronRight, IconLayoutGrid, IconList, IconMail, IconMapPin, IconSearch } from "@tabler/icons-react";
 import { EMAIL_LEAD_NEXT, EmailLeadStatus } from "@/lib/emailChannel";
 import { IcpTier } from "@/lib/icp";
 import { EmailToSend, inboxShort } from "@/lib/emailWorkflow";
@@ -28,6 +28,7 @@ import {
   writeSelection,
 } from "@/lib/emailFilters";
 import type { MatchTag } from "@/lib/duplicates";
+import Sheet from "@/components/Sheet";
 import PhoneLimit from "@/components/PhoneLimit";
 import ContactFormButtons from "@/components/ContactFormButtons";
 import { PIPELINE_EMAIL_TAB_COOKIE, recalledPipelineFilter, rememberPipelineFilter } from "@/lib/emailChannel";
@@ -170,6 +171,21 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
           : 0,
     );
   const cards = view === "cards";
+  // The phone's status tabs: every status, "All" being none of them. An empty
+  // one is left off, except the two the day turns on.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const phoneTabs: { key: Selection["status"]; label: string; count: number }[] = [
+    { key: null, label: "All", count: visibleRows(rows, { ...sel, status: null }, viewFilters).length },
+    ...STATUS_TABS.map(([key, label]) => ({ key, label, count: chipCount(rows, sel, key, viewFilters) })).filter(
+      (t) => t.count > 0 || t.key === "due" || t.key === "ready" || t.key === sel.status,
+    ),
+  ];
+  function pickStatus(status: Selection["status"]) {
+    const next = { ...sel, status };
+    setSel(next);
+    rememberPipelineFilter(PIPELINE_EMAIL_TAB_COOKIE, writeSelection(next));
+  }
+  const narrowed = (sel.contact !== "all" ? 1 : 0) + (tiers.size > 0 ? 1 : 0) + (inbox ? 1 : 0) + (sort !== "updated" ? 1 : 0);
   const tagLost = sel.status !== "lost";
   const extras = (
     <>
@@ -268,11 +284,11 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
         </div>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 max-md:flex-col-reverse max-md:items-stretch max-md:gap-2.5 md:mb-0 md:border-b md:border-line/60 md:px-4 md:py-3 wide:hidden">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 max-md:hidden md:mb-0 md:border-b md:border-line/60 md:px-4 md:py-3 wide:hidden">
         <div className="m-pill-row flex flex-wrap items-center gap-1" role="group" aria-label="Filter">
           {tabGroups.map((group, gi) => (
             <Fragment key={gi}>
-              {gi > 0 && <span className="mx-1 h-5 w-px shrink-0 bg-line max-md:order-2" aria-hidden />}
+              {gi > 0 && <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden />}
               {group.map((tab) => {
                 const on = isOn(tab.key);
                 return (
@@ -281,9 +297,7 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
                     type="button"
                     onClick={() => pickFilter(tab.key)}
                     aria-pressed={on}
-                    // On a phone: All, then the status chips (the day's
-                    // work), then who it goes to; an empty one is left off.
-                    className={`inline-flex h-9 shrink-0 ${tab.key === "all" ? "" : gi === 0 ? "max-md:order-3" : "max-md:order-1"} ${tab.count === 0 && !on && tab.key !== "all" ? "max-md:hidden" : ""} items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                       on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-wash hover:text-ink"
                     }`}
                   >
@@ -304,7 +318,6 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search clinics"
-            enterKeyHint="search"
             className="field h-9 w-full pl-9 text-sm"
           />
         </label>
@@ -386,9 +399,48 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
           opens the lead, where the send buttons are docked under the thumb;
           on the row they would be three more things to press thirty times
           over, one of which marks an email sent. */}
-      <div className="md:hidden">
-        <PhoneLimit count={shown.length} resetKey={`${writeSelection(sel)}|${q}`}>
-          <ul className="card divide-y divide-line/60 overflow-hidden">
+      <div className="card overflow-hidden md:hidden">
+        {/* The list's own head, so it reads as one thing: find a clinic, pick
+            what the work is, and the rows. Who it goes to, the tier, the
+            inbox and the order are the rarer questions, behind the button. */}
+        <div className="flex h-12 items-center gap-2.5 pl-4 pr-1.5">
+          <IconSearch size={17} stroke={2} aria-hidden className="shrink-0 text-muted" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search clinics"
+            aria-label="Search clinics"
+            enterKeyHint="search"
+            className="h-full min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            aria-haspopup="dialog"
+            aria-label={narrowed > 0 ? `Filters, ${narrowed} on` : "Filters"}
+            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium ${narrowed > 0 ? "bg-accent-soft text-accent" : "text-muted active:bg-wash"}`}
+          >
+            <IconAdjustmentsHorizontal size={18} stroke={1.75} aria-hidden />
+            {narrowed > 0 && <span className="num">{narrowed}</span>}
+          </button>
+        </div>
+        <div className="m-tabs" role="group" aria-label="Status">
+          {phoneTabs.map((t) => (
+            <button
+              key={t.key ?? "all"}
+              type="button"
+              aria-pressed={sel.status === t.key}
+              onClick={() => pickStatus(t.key)}
+              className="m-tab"
+            >
+              {t.label}
+              <span className="num">{t.count}</span>
+            </button>
+          ))}
+        </div>
+        <PhoneLimit count={shown.length} resetKey={`${writeSelection(sel)}|${q}|${tiers.size}|${inbox}|${sort}`}>
+          <ul className="divide-y divide-line/60">
             {shown.map((row) => (
               <li key={row.id}>
                 <Link href={`/pipeline/${row.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-wash/70">
@@ -434,6 +486,78 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
           </ul>
         </PhoneLimit>
       </div>
+
+      <Sheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Filters"
+        footer={
+          <div className="flex gap-2">
+            {narrowed > 0 && (
+              <button
+                type="button"
+                className="btn h-12 flex-1 justify-center"
+                onClick={() => {
+                  pickFilter("all");
+                  setTiers(new Set());
+                  setInbox("");
+                  setSort("updated");
+                }}
+              >
+                Reset
+              </button>
+            )}
+            <button type="button" className="btn-primary h-12 flex-[2] justify-center" onClick={() => setFiltersOpen(false)}>
+              Show {shown.length} {shown.length === 1 ? "clinic" : "clinics"}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-5 pt-1">
+          <FilterGroup label="Goes to">
+            {CONTACT_TABS.map(([key, label]) => (
+              <FilterPill key={key} on={sel.contact === key} onClick={() => pickFilter(key)}>
+                {key === "all" ? "Anyone" : key === "form" ? "Form" : label}
+              </FilterPill>
+            ))}
+          </FilterGroup>
+          <FilterGroup label="Tier">
+            {(["A", "B", "C"] as const).map((t) => (
+              <FilterPill
+                key={t}
+                on={tiers.has(t)}
+                onClick={() =>
+                  setTiers((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(t)) next.delete(t);
+                    else next.add(t);
+                    return next;
+                  })
+                }
+              >
+                <span className={`h-2 w-2 rounded-full ${TIER_DOT[t]}`} aria-hidden />
+                {t}
+              </FilterPill>
+            ))}
+          </FilterGroup>
+          {inboxes.length > 1 && (
+            <FilterGroup label="Inbox">
+              {["", ...inboxes].map((i) => (
+                <FilterPill key={i} on={inbox === i} onClick={() => setInbox(i)}>
+                  {i ? inboxShort(i) : "Any"}
+                </FilterPill>
+              ))}
+            </FilterGroup>
+          )}
+          <FilterGroup label="Sort by">
+            {([["updated", "Recent"], ["score", "Score"], ["name", "Name"]] as const).map(([key, label]) => (
+              <FilterPill key={key} on={sort === key} onClick={() => setSort(key)}>
+                {label}
+              </FilterPill>
+            ))}
+          </FilterGroup>
+        </div>
+      </Sheet>
 
       <div className={`overflow-x-auto max-md:hidden wide:card ${cards ? "wide:hidden" : ""}`}>
         {/* On the big monitor the rows are drawn at the toolbar's scale. */}
@@ -548,6 +672,31 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
         </table>
       </div>
     </div>
+  );
+}
+
+// One question in the phone's filter sheet; its answers share the width.
+function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="mb-2 text-[13px] text-muted">{label}</p>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+function FilterPill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`flex h-11 grow items-center justify-center gap-2 rounded-[12px] border px-3.5 text-sm font-medium ${
+        on ? "border-accent/40 bg-accent-soft text-accent" : "border-line bg-wash/40 text-ink-soft"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 

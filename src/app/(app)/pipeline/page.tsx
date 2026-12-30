@@ -12,6 +12,7 @@ import { stepCostPerCandidate } from "@/lib/pipelineSettings";
 import MechanismPicker from "@/components/MechanismPicker";
 import { cookies } from "next/headers";
 import ChannelToggle from "@/components/ChannelToggle";
+import InboxCapacity from "@/components/InboxCapacity";
 import EmailLeadTable, { EmailLeadRow } from "@/components/EmailLeadTable";
 import { PIPELINE_CHANNEL_COOKIE, PIPELINE_EMAIL_TAB_COOKIE, PIPELINE_LINKEDIN_STAGE_COOKIE, readPipelinePageChannel } from "@/lib/emailChannel";
 import { loadEmailView } from "@/lib/emailWorkflowRead";
@@ -201,7 +202,7 @@ export default async function PipelinePage({
         </div>
       )}
 
-      <div className="mt-8 max-md:mt-4 wide:mt-4">
+      <div className="mt-8 max-md:!mt-3 wide:mt-4">
         {view === "board" ? (
           <KanbanBoard leads={serialized} />
         ) : view === "untagged" ? (
@@ -261,14 +262,11 @@ async function EmailPipeline({ tab }: { tab?: string }) {
         </PageActions>
       </div>
 
-      {/* A phone's version of the cards below: each inbox against its limit in
-          one slim strip. Ready and Due today are the list's own chips, a
-          line further down. */}
+      {/* A phone's version of the cards below: the day's sending as one
+          reading. Ready and Due today are the list's own tabs. */}
       {counters.length > 0 && (
-        <div className="card mt-3 grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-x-5 gap-y-3 px-4 py-3 md:hidden">
-          {counters.map((c) => (
-            <InboxMeter key={c.id} label={c.short} used={c.sent} limit={c.limit} />
-          ))}
+        <div className="mt-3 md:hidden">
+          <InboxCapacity inboxes={counters.map((c) => ({ id: c.id, short: c.short, sent: c.sent, limit: c.limit }))} />
         </div>
       )}
 
@@ -307,7 +305,7 @@ async function EmailPipeline({ tab }: { tab?: string }) {
       {starters.length > 0 && <StarterCopyBanner remaining={starters} className="mt-6" />}
       <JobProgressFor source="contact-finder" className="mt-6" />
 
-      <div className="mt-8 max-md:mt-4 wide:mt-4">
+      <div className="mt-8 max-md:!mt-3 wide:mt-4">
         {rows.length === 0 ? (
           <div className="card px-6 py-12 text-center">
             <p className="text-sm font-medium text-ink">No email leads yet</p>
@@ -349,27 +347,6 @@ function StatCard({ label, value, tone }: { label: string; value: string; tone: 
     <div className="card flex flex-col gap-1 px-4 py-3.5 wide:gap-0.5 wide:py-2.5">
       <span className="text-sm text-muted wide:text-xs">{label}</span>
       <span className={`num text-2xl font-semibold wide:text-xl ${tone}`}>{value}</span>
-    </div>
-  );
-}
-
-// One inbox in the phone's strip: its name, what it has sent today, and a
-// thin bar. The dot of colour is the bar's: blue until the limit, red past it.
-function InboxMeter({ label, used, limit }: { label: string; used: number; limit: number }) {
-  const over = used > limit;
-  const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
-  return (
-    <div className="min-w-0">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-[13px] text-muted">{label}</span>
-        <span className={`num text-[15px] font-semibold ${over ? "text-bad" : "text-ink"}`}>
-          {used}
-          <span className="text-[13px] font-normal text-muted">/{limit}</span>
-        </span>
-      </div>
-      <div className="mt-1.5 h-1 rounded-[2px] bg-line/70" aria-hidden>
-        <div className={`h-1 rounded-[2px] ${over ? "bg-bad" : "bg-accent"}`} style={{ width: `${pct}%` }} />
-      </div>
     </div>
   );
 }

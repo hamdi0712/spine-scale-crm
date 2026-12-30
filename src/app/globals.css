@@ -2374,6 +2374,14 @@ html[data-mode="pro"] :is(.helper-text, .guided-only):first-child + * {
     justify-content: center;
     white-space: nowrap;
   }
+  .m-dock > .flex {
+    flex-wrap: nowrap;
+  }
+  @media (max-width: 359px) {
+    .m-dock :is(.btn, .btn-primary) {
+      padding-inline: 10px;
+    }
+  }
   .m-dock-end .btn-primary {
     order: 2;
   }
@@ -2382,6 +2390,59 @@ html[data-mode="pro"] :is(.helper-text, .guided-only):first-child + * {
   }
   main:has(.m-dock) > div {
     padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 92px);
+  }
+
+  /* A row of buttons that shares the width: one is full width, two are
+     halves, three are thirds. */
+  .m-fill > .btn {
+    flex: 1 1 0%;
+    justify-content: center;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+
+  /* Tabs drawn as part of the list under them: a line below the row, and a
+     brighter one under the tab that is on. */
+  .m-tabs {
+    display: flex;
+    overflow-x: auto;
+    padding-inline: 6px;
+    border-block: 1px solid rgb(var(--c-line) / 0.7);
+    background: rgb(var(--c-wash) / 0.4);
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .m-tab {
+    display: inline-flex;
+    height: 44px;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-inline: 11px;
+    font-size: 14px;
+    font-weight: 500;
+    color: rgb(var(--c-muted));
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 transparent;
+  }
+  .m-tab > .num {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: 0.75;
+  }
+  .m-tab[aria-pressed="true"] {
+    color: rgb(var(--c-ink));
+    box-shadow: inset 0 -2px 0 rgb(var(--c-accent));
+  }
+  .m-tab[aria-pressed="true"] > .num {
+    color: rgb(var(--c-accent));
+    font-weight: 600;
+    opacity: 1;
+  }
+  .card > .m-limit > .btn {
+    width: calc(100% - 24px);
+    margin: 12px;
   }
 
   /* A text box as tall as what is in it, so an email reads whole instead of
