@@ -20,7 +20,7 @@ export default async function ReportingPage() {
       </p>
 
       <div className="card mt-8 overflow-x-auto">
-        <table className="m-cards w-full">
+        <table className="m-cards m-cards-dense w-full">
           <thead>
             <tr>
               <th className="th">Client</th>

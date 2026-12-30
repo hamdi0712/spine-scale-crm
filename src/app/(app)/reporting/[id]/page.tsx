@@ -1,3 +1,4 @@
+import MobileFold from "@/components/MobileFold";
 import PageActions from "@/components/PageActions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -61,7 +62,7 @@ export default async function ClientReportingPage({
     <div>
       <div className="flex items-start justify-between">
         <div>
-          <Link href="/reporting" className="text-sm text-accent hover:underline">
+          <Link data-back href="/reporting" className="max-md:hidden text-sm text-accent hover:underline">
             ← Reports
           </Link>
           <div className="mt-2 flex items-center gap-3 max-md:flex-wrap max-md:gap-2">
@@ -86,9 +87,10 @@ export default async function ClientReportingPage({
       )}
 
       <section className="mt-8">
-        <h2 className="display mb-4 text-xl font-semibold">Log a week</h2>
+        <MobileFold title="Log a week">
+        <h2 className="display mb-4 text-xl font-semibold max-md:hidden">Log a week</h2>
         <form action={upsert} className="card p-6">
-          <div className="m-form-stack grid grid-cols-2 gap-5 md:grid-cols-6">
+          <div className="m-form-2 grid grid-cols-2 gap-5 md:grid-cols-6">
             <div>
               <label className="field-label" htmlFor="weekStart">
                 Week start
@@ -188,12 +190,13 @@ export default async function ClientReportingPage({
             that week.
           </p>
         </form>
+        </MobileFold>
       </section>
 
       <section className="mt-8">
         <h2 className="display mb-4 text-xl font-semibold">Weekly history</h2>
         <div className="card overflow-x-auto">
-          <table className="m-cards w-full">
+          <table className="m-cards m-cards-dense w-full">
             <thead>
               <tr>
                 <th className="th">Week of</th>

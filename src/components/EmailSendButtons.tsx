@@ -22,6 +22,7 @@ export default function EmailSendButtons({
   riskyLimit = 0,
   compact = false,
   early = false,
+  dock = false,
 }: {
   leadId: string;
   toSend: EmailToSend;
@@ -35,6 +36,8 @@ export default function EmailSendButtons({
   compact?: boolean;
   // "Send now": a follow-up marked sent before it is due.
   early?: boolean;
+  // The lead page: on a phone the row rides above the tab bar (.m-dock).
+  dock?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -90,7 +93,8 @@ export default function EmailSendButtons({
 
   const btn = compact ? "btn h-8 px-2.5 text-xs" : "btn";
   return (
-    <div>
+    <div className={dock ? "m-dock" : undefined}>
+      {error && dock && <p className="mb-2 text-xs text-bad md:hidden">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <a
           href={gmailComposeUrl(toSend.from, toSend.to, toSend.subject, toSend.body)}
@@ -99,17 +103,31 @@ export default function EmailSendButtons({
           className={btn}
           title={`Opens Gmail as ${toSend.from}`}
         >
-          Open in Gmail
+          {dock ? (
+            <>
+              <span className="max-md:hidden">Open in Gmail</span>
+              <span className="md:hidden">Gmail</span>
+            </>
+          ) : (
+            "Open in Gmail"
+          )}
         </a>
-        {toSend.risky && <RiskyTag />}
+        {toSend.risky && (dock ? <span className="max-md:hidden"><RiskyTag /></span> : <RiskyTag />)}
         <button type="button" onClick={() => void copy()} className={btn}>
-          {copied ? "Copied" : "Copy email"}
+          {copied ? "Copied" : dock ? (
+            <>
+              <span className="max-md:hidden">Copy email</span>
+              <span className="md:hidden">Copy</span>
+            </>
+          ) : (
+            "Copy email"
+          )}
         </button>
         <button type="button" onClick={() => void markSent()} disabled={pending} className={`${compact ? "btn-primary h-8 px-2.5 text-xs" : "btn-primary"} disabled:opacity-50`}>
           {pending ? "Saving…" : `Mark ${toSend.label} sent`}
         </button>
       </div>
-      {error && <p className="mt-1.5 text-xs text-bad">{error}</p>}
+      {error && <p className={`mt-1.5 text-xs text-bad ${dock ? "max-md:hidden" : ""}`}>{error}</p>}
     </div>
   );
 }

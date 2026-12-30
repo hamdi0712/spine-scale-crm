@@ -40,7 +40,7 @@ export default async function SearchHistoryPage({
     <div className="max-w-5xl">
       <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="min-w-0">
-          <Link href="/discovery" className="text-sm text-accent hover:underline">
+          <Link data-back href="/discovery" className="max-md:hidden text-sm text-accent hover:underline">
             ← Discovery
           </Link>
           <div className="mt-2 flex items-center gap-3">

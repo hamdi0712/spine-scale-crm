@@ -27,7 +27,7 @@ export default async function IcpEditPage({
     <div>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <Link href="/settings/icp" className="text-sm text-accent hover:underline">
+          <Link data-back href="/settings/icp" className="max-md:hidden text-sm text-accent hover:underline">
             ← ICP
           </Link>
           <h2 className="display mt-2 truncate text-xl font-semibold">{icp.name}</h2>

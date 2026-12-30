@@ -170,6 +170,12 @@ export function EmailStatusBadge({ status }: { status: EmailLeadStatus }) {
   return <Pill tone={EMAIL_LEAD_TONES[status]} label={EMAIL_LEAD_STATUS_LABELS[status]} />;
 }
 
+// The same pill saying which email is up ("Follow-up 2") where the status alone
+// would say the same thing on every card.
+export function EmailStepBadge({ label, tone }: { label: string; tone: "blue" | "teal" | "amber" | "red" }) {
+  return <Pill tone={tone} label={label} />;
+}
+
 // A candidate's place in the discovery queue. Blue and teal for work still in
 // front of the queue, indigo for scored-but-undecided, green for the one that
 // made it through — and neutral for a rejection, because being rejected is a

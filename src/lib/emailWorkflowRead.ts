@@ -137,6 +137,14 @@ async function inboxCounters(inboxes: SendingInboxView[], now: Date, riskyLimit:
   }));
 }
 
+// The clinic's name in a list: the short one its emails greet it by — saved by
+// hand, or cleaned automatically. One that may not read as the clinic, and
+// that nobody has looked at yet, is not used: the full name stands.
+function listName(lead: { clinicName: string; shortClinicName: string | null }): string {
+  const short = shortClinicFor(lead);
+  return short.flagged && !(lead.shortClinicName ?? "").trim() ? lead.clinicName : short.name;
+}
+
 export async function loadEmailView(now = new Date()) {
   const [settings, leads, inboxes] = await Promise.all([
     loadEmailSettings(),
@@ -159,6 +167,7 @@ export async function loadEmailView(now = new Date()) {
     return {
       id: l.id,
       clinicName: l.clinicName,
+      shortName: listName(l),
       contactName: l.contactName,
       location: l.location,
       email: (l.email ?? "").trim() || null,

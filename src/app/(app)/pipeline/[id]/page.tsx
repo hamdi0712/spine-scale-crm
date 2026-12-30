@@ -59,7 +59,9 @@ import {
   IconBrandLinkedin,
   IconClockHour4,
   IconMail,
+  IconBuilding,
   IconMapPin,
+  IconPhone,
   IconSend,
   IconSpeakerphone,
   IconStarFilled,
@@ -85,6 +87,9 @@ import { OPEN_TASK_STATUSES } from "@/lib/tasks";
 import { moveTaskStatus } from "@/lib/actions/tasks";
 import StageSelect from "@/components/StageSelect";
 import DetailsCard from "@/components/DetailsCard";
+import { EMAIL_LEAD_NEXT } from "@/lib/emailChannel";
+import MobileFold from "@/components/MobileFold";
+import ReachTiles, { type ReachItem } from "@/components/ReachTiles";
 import DropdownMenu from "@/components/DropdownMenu";
 import { MENU_ROW, MENU_ROW_DANGER } from "@/lib/menuItem";
 import IcpScorecardV2 from "@/components/IcpScorecardV2";
@@ -238,14 +243,14 @@ export default async function LeadDetailPage({
       )}
       {/* Back to this lead's own channel; the filter last picked there is
           restored from its cookie (src/lib/emailChannel.ts). */}
-      <Link href={`/pipeline?channel=${lead.channel === "email" ? "email" : "linkedin"}`} className="text-sm text-muted hover:text-ink">
+      <Link data-back href={`/pipeline?channel=${lead.channel === "email" ? "email" : "linkedin"}`} className="max-md:hidden text-sm text-muted hover:text-ink">
         ← Pipeline{lead.channel === "email" ? " · Email" : ""}
       </Link>
 
       {/* The header: the tier and the clinic, who and where on one quiet
           line, the controls top-right; the status and the enrichment's
           readings along a strip at the foot. */}
-      <div className="card card-sheen relative z-10 mt-3 overflow-visible">
+      <div className="card card-sheen relative z-10 mt-3 overflow-visible max-md:mt-0">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 p-6 max-md:p-4 lg:flex-nowrap wide:px-5 wide:py-4">
           <div className="flex min-w-0 flex-1 items-center gap-4 max-md:basis-full max-md:items-start">
             <TierTile tier={leadTier(lead)} />
@@ -271,7 +276,7 @@ export default async function LeadDetailPage({
                         key={d.id}
                         href={`/pipeline/${d.id}`}
                         title={d.by === "domain" ? "Same website domain" : "Same contact, same state"}
-                        className={`inline-flex h-[22px] items-center rounded-full px-2.5 text-xs font-medium hover:underline ${
+                        className={`inline-flex h-[22px] items-center rounded-full px-2.5 text-xs font-medium hover:underline max-md:block max-md:max-w-full max-md:truncate max-md:leading-[22px] ${
                           t.kind === "duplicate" ? "bg-warn-soft text-warn" : "bg-wash text-muted"
                         }`}
                       >
@@ -373,7 +378,19 @@ export default async function LeadDetailPage({
         {/* The strip: where the lead stands, then the readings worth a glance,
             each an icon, a figure and a word — divided, not boxed, so two
             facts read as complete as four. */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-b-2xl border-t border-line/70 bg-wash/50 px-6 py-3 text-sm max-md:px-4 sm:[&>*+*]:border-l sm:[&>*+*]:border-line sm:[&>*+*]:pl-5">
+        <PhoneStats
+          status={emailProps ? <EmailStatusBadge status={emailProps.status} /> : null}
+          next={emailProps ? EMAIL_LEAD_NEXT[emailProps.status] : null}
+          facts={[
+            lead.reviewCount !== null ? { value: String(lead.reviewCount), label: lead.reviewCount === 1 ? "Review" : "Reviews" } : null,
+            lead.staffCountRaw !== null ? { value: String(lead.staffCountRaw), label: "Staff" } : null,
+            adsCount ? { value: adsCount[1], label: adsCount[1] === "1" ? "Meta ad" : "Meta ads" } : null,
+          ].filter((f): f is { value: string; label: string } => f !== null)}
+        />
+        <div className="border-t border-line/70 p-3 md:hidden">
+          <ReachTiles items={reachItems(lead)} />
+        </div>
+        <div className="max-md:hidden flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-b-2xl border-t border-line/70 bg-wash/50 px-6 py-3 text-sm max-md:px-4 sm:[&>*+*]:border-l sm:[&>*+*]:border-line sm:[&>*+*]:pl-5">
           {emailProps ? <EmailStatusBadge status={emailProps.status} /> : <StageBadge stage={lead.stage} />}
           {lead.reviewCount !== null && (
             <span className="flex items-center gap-1.5" title={lead.reviewsCheckedAt ? `Read ${fmtDateTime(lead.reviewsCheckedAt)}` : undefined}>
@@ -403,7 +420,7 @@ export default async function LeadDetailPage({
             </span>
           )}
           {lead.enrichedAt && (
-            <span className="flex items-center gap-1.5" title={fmtDateTime(lead.enrichedAt)}>
+            <span className="flex items-center gap-1.5 max-md:hidden" title={fmtDateTime(lead.enrichedAt)}>
               <IconRefresh size={15} stroke={2} aria-hidden className="text-muted" />
               <span className="text-muted">Enriched</span>
               <span className="num font-semibold text-ink">{fmtRelative(lead.enrichedAt)}</span>
@@ -412,10 +429,14 @@ export default async function LeadDetailPage({
         </div>
       </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] wide:mt-4 wide:gap-4 wide:grid-cols-[minmax(0,1fr)_380px]">
+      {/* On a phone the two columns let go of their children, which are then
+          put in the order the work goes: how to reach them, what is next, the
+          message, and the rest folded underneath. */}
+      <div className="mt-6 grid items-start gap-6 max-md:mt-3 max-md:grid-cols-1 max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_340px] wide:mt-4 wide:gap-4 wide:grid-cols-[minmax(0,1fr)_380px]">
         {/* ─── The main column: reach out, the message, the details ────── */}
-        <div className="min-w-0 space-y-6 wide:space-y-4">
-          <section aria-labelledby="reach-out" className="card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px]">
+        <div className="min-w-0 space-y-6 max-md:contents max-md:space-y-0 wide:space-y-4">
+          <section aria-labelledby="reach-out" className={`m-bare card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px] ${contactForm || lead.connectionRequestSentAt || lead.linkedinUrl || lead.companyLinkedinUrl ? "" : "max-md:hidden"}`}>
+            <div className="max-md:hidden">
             <SectionTitle
               id="reach-out"
               tone="blue"
@@ -430,7 +451,8 @@ export default async function LeadDetailPage({
             >
               Reach out
             </SectionTitle>
-            <div className="flex flex-wrap items-center gap-2">
+            </div>
+            <div className="flex flex-wrap items-center gap-2 max-md:!mt-0 max-md:[&>a]:hidden max-md:[&>:not(a)]:min-h-[44px] max-md:[&>:not(a)]:flex-1 max-md:[&>:not(a)]:justify-center">
               {lead.websiteUrl && (
                 <a href={lead.websiteUrl} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-wash px-3 text-sm font-medium text-ink transition-colors hover:bg-line/60">
                   <IconWorld size={16} stroke={1.75} aria-hidden className="text-muted" />
@@ -507,7 +529,7 @@ export default async function LeadDetailPage({
               channel, the five-message sequence on LinkedIn. Outside the
               details form on purpose — every control in it acts on its own. */}
           {emailProps ? (
-            <section aria-labelledby="the-message" className="card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px]">
+            <section aria-labelledby="the-message" className="max-md:order-3 card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px]">
               <SectionTitle
                 id="the-message"
                 tone="blue"
@@ -515,11 +537,17 @@ export default async function LeadDetailPage({
               >
                 The message
               </SectionTitle>
-              {ownerProps && <OwnerPanel {...ownerProps} />}
+              {/* Approved, the owner is settled: on a phone the finding of it
+                  is left to a desktop. */}
+              {ownerProps && (
+                <div className={emailProps.approved || emailProps.sends.length > 0 ? "max-md:hidden" : ""}>
+                  <OwnerPanel {...ownerProps} />
+                </div>
+              )}
               <EmailPanel {...emailProps} statusInTitle />
             </section>
           ) : (
-            <section aria-labelledby="the-message" className="space-y-4">
+            <section aria-labelledby="the-message" className="space-y-4 max-md:order-3">
             {lead.suppressedAt && (
               // On the suppression list: drafting and marking sent are refused
               // on the server too.
@@ -557,6 +585,7 @@ export default async function LeadDetailPage({
             </section>
           )}
 
+          <MobileFold title="Details" className="max-md:order-5">
           <DetailsCard
             summary={
               <>
@@ -879,12 +908,13 @@ export default async function LeadDetailPage({
             </div>
           </form>
           </DetailsCard>
+          </MobileFold>
         </div>
 
         {/* ─── The side column: next step, score, activity ─────────────── */}
-        <aside className="min-w-0 space-y-6 wide:space-y-4">
+        <aside className="min-w-0 space-y-6 max-md:contents max-md:space-y-0 wide:space-y-4">
           {nextTask && (
-            <section aria-labelledby="next-step" className="rounded-2xl bg-hero p-6 text-white shadow-card">
+            <section aria-labelledby="next-step" className="rounded-2xl bg-hero p-6 max-md:order-2 max-md:p-4 text-white shadow-card">
               <p className="text-xs font-semibold uppercase tracking-wider text-hero-ink">Next step</p>
               <h2 id="next-step" className="mt-2 text-lg font-semibold leading-snug">
                 {nextTask.title}
@@ -907,6 +937,7 @@ export default async function LeadDetailPage({
             </section>
           )}
 
+          <MobileFold title="ICP score" hint={scoreNow ? `${scoreNow.total}/${scoreNow.max}` : "Not scored"} className="max-md:order-6">
           <ScoreRingCard
             total={scoreNow?.total ?? null}
             max={scoreNow?.max ?? V2_MAX_SCORE}
@@ -921,7 +952,9 @@ export default async function LeadDetailPage({
             }
             tip={storedV2 ? scoreTip(storedV2.fitTotal, FIT_MAX, storedV2.signalsTotal, SIGNALS_MAX) : null}
           />
+          </MobileFold>
 
+          <MobileFold title="Notes and activity" hint={timeline.length || null} className="max-md:order-4">
           <section aria-labelledby="activity" className="card card-sheen space-y-4 p-5 wide:space-y-3 wide:p-4 wide:text-[13px]">
             <SectionTitle id="activity" tone="blue" icon={<IconHistory size={18} stroke={2} />}>
               Activity
@@ -937,22 +970,26 @@ export default async function LeadDetailPage({
               <Timeline items={timeline} />
             )}
           </section>
+          </MobileFold>
         </aside>
       </div>
 
 
-      <section id="calls" className="mt-8 scroll-mt-6">
-        <div className="mb-4 flex items-baseline justify-between gap-4">
+      <section id="calls" className="mt-8 scroll-mt-6 max-md:!mt-3 max-md:scroll-mt-16">
+        <MobileFold title="Calls" hint={lead.calls.length || null} anchor="calls">
+        <div className="mb-4 flex items-baseline justify-between gap-4 max-md:hidden">
           <h2 className="display text-xl font-semibold">Calls</h2>
           <p className="helper-text text-sm text-muted">
             Alongside the next follow-up date, not instead of it
           </p>
         </div>
         <CallLog calls={lead.calls} addAction={addCall} />
+        </MobileFold>
       </section>
 
-      <section id="scorecard" className="mt-8 scroll-mt-6">
-        <div className="mb-4 flex items-baseline justify-between gap-4">
+      <section id="scorecard" className="mt-8 scroll-mt-6 max-md:!mt-3 max-md:scroll-mt-16">
+        <MobileFold title="Full scorecard" anchor="scorecard">
+        <div className="mb-4 flex items-baseline justify-between gap-4 max-md:hidden">
           <h2 className="display text-xl font-semibold">ICP Scorecard</h2>
           <p className="helper-text max-w-xl text-right text-sm text-muted">
             Fit is judged first; signals only rank fits against each other
@@ -978,6 +1015,7 @@ export default async function LeadDetailPage({
             />
           )}
         </div>
+        </MobileFold>
       </section>
     </div>
   );
@@ -1047,6 +1085,81 @@ function SummaryItem({
     <div className={`min-w-0 ${wide ? "col-span-2" : ""}`}>
       <dt className="text-xs text-muted">{label}</dt>
       <dd className={`mt-1 text-sm text-ink ${num ? "num" : ""}`}>{empty ? <span className="text-muted">—</span> : children}</dd>
+    </div>
+  );
+}
+
+// Everywhere this clinic can be reached, for the phone's tiles.
+function reachItems(lead: {
+  clinicName: string;
+  location: string | null;
+  phone: string | null;
+  websiteUrl: string | null;
+  facebookUrl: string | null;
+  facebookPageId: string | null;
+  metaAdsSignal: string | null;
+  linkedinUrl: string | null;
+  companyLinkedinUrl: string | null;
+}): ReachItem[] {
+  const ads = metaAdLibraryLink(lead);
+  const running = /· (\d+\+?) active/.exec(ads.label)?.[1] ?? null;
+  const host = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "");
+  const items: (ReachItem | null)[] = [
+    lead.phone
+      ? { key: "call", label: "Call", detail: lead.phone, href: `tel:${lead.phone.replace(/[^+\d]/g, "")}`, icon: <IconPhone size={18} stroke={1.75} />, hue: "var(--c-ok)" }
+      : null,
+    lead.websiteUrl
+      ? { key: "site", label: "Website", detail: host(lead.websiteUrl), href: lead.websiteUrl, icon: <IconWorld size={18} stroke={1.75} />, hue: "var(--c-accent)" }
+      : null,
+    lead.linkedinUrl
+      ? { key: "li", label: "LinkedIn", detail: "Profile", href: lead.linkedinUrl, icon: <IconBrandLinkedin size={18} stroke={1.75} />, hue: "var(--c-indigo)" }
+      : null,
+    lead.companyLinkedinUrl
+      ? { key: "co", label: "Company", detail: "LinkedIn page", href: lead.companyLinkedinUrl, icon: <IconBuilding size={18} stroke={1.75} />, hue: "var(--c-indigo)" }
+      : null,
+    lead.facebookUrl
+      ? { key: "fb", label: "Facebook", detail: "Page", href: lead.facebookUrl, icon: <IconBrandFacebookFilled size={18} />, hue: "76 141 255" }
+      : null,
+    { key: "ads", label: "Ads", detail: running ? `${running} active` : "Ad Library", badge: running, href: ads.href, icon: <IconSpeakerphone size={18} stroke={1.75} />, hue: "var(--c-pink)" },
+    {
+      key: "map",
+      label: "Maps",
+      // The town and state, out of the full address.
+      detail: lead.location ? lead.location.split(",").slice(-2).join(",").replace(/\s*\d{5}(-\d{4})?\s*$/, "").trim() : null,
+      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([lead.clinicName, lead.location].filter(Boolean).join(" "))}`,
+      icon: <IconMapPin size={18} stroke={1.75} />,
+      hue: "var(--c-warn)",
+    },
+  ];
+  return items.filter((i): i is ReachItem => i !== null);
+}
+
+// The phone's strip of readings: equal columns, however many there are. With
+// nothing but the status, the next step takes the room beside it.
+function PhoneStats({ status, next, facts }: { status: React.ReactNode; next: string | null; facts: { value: string; label: string }[] }) {
+  if (!status && facts.length === 0) return null;
+  if (facts.length === 0) {
+    return (
+      <div className="flex items-center justify-between gap-3 border-t border-line/70 px-4 py-3 md:hidden">
+        {status}
+        <span className="truncate text-[13px] text-muted">{next}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-stretch divide-x divide-line/70 border-t border-line/70 py-2.5 text-center md:hidden">
+      {status && (
+        <div className="flex min-w-0 shrink-0 grow flex-col items-center justify-center gap-1 px-3">
+          {status}
+          <span className="text-xs text-muted">Email</span>
+        </div>
+      )}
+      {facts.map((f) => (
+        <div key={f.label} className="flex min-w-0 flex-1 flex-col items-center justify-center px-2">
+          <span className="num text-[17px] font-semibold leading-6 text-ink">{f.value}</span>
+          <span className="truncate text-xs text-muted">{f.label}</span>
+        </div>
+      ))}
     </div>
   );
 }

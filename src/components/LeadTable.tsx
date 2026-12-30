@@ -1,5 +1,6 @@
 "use client";
 
+import PhoneLimit from "@/components/PhoneLimit";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { IconBrandLinkedin, IconCheck } from "@tabler/icons-react";
@@ -60,6 +61,8 @@ export default function LeadTable({
   // away or refreshing starts again with nothing selected, which is the only
   // safe default for a set of rows with a delete button pointed at them.
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  // Select mode, on a phone only.
+  const [picking, setPicking] = useState(false);
   const [pending, startTransition] = useTransition();
   const allRef = useRef<HTMLInputElement>(null);
 
@@ -210,7 +213,7 @@ export default function LeadTable({
           under it as a row of pills that scrolls sideways. The wrapper round
           the pills is display: contents from md up, so the desktop row is the
           same flat row of controls it always was. */}
-      <div className="mb-4 flex items-center gap-3 max-md:flex-wrap max-md:gap-2 wide:card wide:gap-2 wide:overflow-visible wide:px-3 wide:py-2.5 wide:[&_.field]:!h-8 wide:[&_.field]:text-[13px]">
+      <div className="mb-4 flex items-center gap-3 max-lg:flex-wrap max-md:gap-2 wide:card wide:gap-2 wide:overflow-visible wide:px-3 wide:py-2.5 wide:[&_.field]:!h-8 wide:[&_.field]:text-[13px]">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -270,9 +273,25 @@ export default function LeadTable({
           <option value="estValue:-1">Highest value</option>
           <option value="nextFollowUp:1">Next follow-up</option>
         </select>
-        <span className="num ml-auto text-xs text-muted max-md:pr-4">
+        <span className="num ml-auto text-xs text-muted max-md:hidden">
           {rows.length} lead{rows.length === 1 ? "" : "s"}
         </span>
+        </div>
+        {/* A phone's list has no checkboxes until it is asked for them. */}
+        <div className="flex w-full items-center justify-between md:hidden">
+          <span className="num text-[13px] text-muted">
+            {rows.length} lead{rows.length === 1 ? "" : "s"}
+          </span>
+          <button
+            type="button"
+            className="text-[15px] font-medium text-accent"
+            onClick={() => {
+              if (picking) setSelected(new Set());
+              setPicking((v) => !v);
+            }}
+          >
+            {picking ? "Done" : "Select"}
+          </button>
         </div>
       </div>
       {/* Rides the top of the viewport while a long list scrolls under it, so
@@ -331,7 +350,7 @@ export default function LeadTable({
               type="button"
               onClick={() => setSelected(new Set())}
               disabled={pending}
-              className="btn-ghost ml-auto disabled:opacity-50 max-md:px-3"
+              className="btn-ghost ml-auto disabled:opacity-50 max-md:hidden"
             >
               {pending ? "Working…" : (
                 <>
@@ -346,15 +365,18 @@ export default function LeadTable({
       {/* A phone gets a card per lead instead of the table: the clinic, who to
           talk to, the tier and the stage — the four things a lead is picked
           out of a list by. Source, value and the dates are on the lead page. */}
-      <ul className="space-y-2.5 md:hidden">
+      <div className="md:hidden">
+      <PhoneLimit count={rows.length} resetKey={`${stageFilter}|${tierFilter}|${query}`}>
+      <ul className="card divide-y divide-line/60 overflow-hidden">
         {rows.map((lead) => {
           const on = selected.has(lead.id);
           return (
             <li
               key={lead.id}
-              className={`card card-interactive flex items-start gap-3 p-3.5 ${on ? "!border-accent/40 bg-accent/5" : ""}`}
+              className={`relative flex items-center gap-3 px-4 py-3 active:bg-wash/70 ${on ? "bg-accent/5" : ""}`}
             >
-              <label className="-m-2 flex shrink-0 items-center justify-center p-2">
+              {picking && (
+              <label className="-m-2 flex shrink-0 items-center justify-center p-2 after:absolute after:inset-0 after:z-10">
                 <input
                   type="checkbox"
                   checked={on}
@@ -363,30 +385,35 @@ export default function LeadTable({
                   className="h-5 w-5 accent-accent"
                 />
               </label>
+              )}
               <div className="min-w-0 flex-1">
-                <Link
-                  href={`/pipeline/${lead.id}`}
-                  className="block text-[15px] font-medium leading-snug text-ink"
-                >
-                  {lead.clinicName}
-                  {tagLost && isLost(lead.stage) && <LostTag />}
-                </Link>
-                <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted">
-                  <span className="truncate">{lead.contactName ?? "No contact yet"}</span>
-                  <LinkedInLink lead={lead} />
-                </div>
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <StageBadge stage={lead.stage} />
+                <div className="flex items-center justify-between gap-3">
+                  <Link
+                    href={`/pipeline/${lead.id}`}
+                    className="min-w-0 truncate text-[15px] font-medium leading-snug text-ink after:absolute after:inset-0"
+                  >
+                    {lead.clinicName}
+                    {tagLost && isLost(lead.stage) && <LostTag />}
+                  </Link>
                   {(lead.icpTier || lead.icpVerdict) && <IcpTierChip tier={lead.icpTier} verdict={lead.icpVerdict} score={lead.icpScore} />}
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted [&_a]:z-[1]">
+                    <span className="truncate">{lead.contactName ?? "No contact yet"}</span>
+                    <LinkedInLink lead={lead} />
+                  </div>
+                  <span className="shrink-0"><StageBadge stage={lead.stage} /></span>
                 </div>
               </div>
             </li>
           );
         })}
         {rows.length === 0 && (
-          <li className="card px-4 py-6 text-center text-sm text-muted">No leads match.</li>
+          <li className="px-4 py-10 text-center text-sm text-muted">No leads match.</li>
         )}
       </ul>
+      </PhoneLimit>
+      </div>
       {/* Room under the last card for the docked selection bar. */}
       {chosen.length > 0 && <div className="h-20 md:hidden" aria-hidden />}
       <div className="card overflow-x-auto max-md:hidden">

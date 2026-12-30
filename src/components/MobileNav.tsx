@@ -4,25 +4,27 @@
 // sticky bar across the top and a tab bar along the bottom.
 //
 // The tab bar carries the four places a phone is actually opened for — the
-// dashboard, the outreach queue, Monk Mode and Iman — and a More tab that
-// raises a sheet holding every other page, grouped exactly as the sidebar
-// groups them, with Settings, the theme toggle and Sign out at its foot.
+// dashboard, the pipeline, Monk Mode and Iman — and a More tab that raises a
+// sheet holding every other page, with Settings, the theme, the display mode
+// and Sign out at its foot.
 //
-// The top bar names the page and holds the page's own actions behind a ⋯
-// button (PageActions portals into it). Its title stays out of the way while
-// the page's own heading is on screen, and fades in once that heading has
-// scrolled under the bar — the page is never titled twice at once.
+// The top bar holds the page's own actions behind a ⋯ button (PageActions
+// portals into it). On a section's own page it has no row of its own: it is
+// clear, and the page's heading sits in it, the way an iOS large title does.
+// Once that heading has scrolled away the bar frosts over and says the title
+// instead — the page is never titled twice at once. Below a section (a lead, a
+// client) it is a bar throughout, with the way back at its left.
 
 import Link from "next/link";
 import DisplayModeToggle from "@/components/DisplayModeToggle";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   IconChevronLeft,
   IconDots,
+  IconGitBranch,
   IconLayoutDashboard,
   IconMoonStars,
-  IconSend,
 } from "@tabler/icons-react";
 import { logout } from "@/lib/actions/auth";
 import Icon from "@/components/Icons";
@@ -44,19 +46,20 @@ import {
 export const TOPBAR_ACTIONS_ID = "mobile-topbar-actions";
 
 const TABS = [
-  { href: "/", label: "Dashboard", Glyph: IconLayoutDashboard },
-  { href: "/outreach", label: "Outreach", Glyph: IconSend },
-  { href: "/monk-mode", label: "Monk Mode", Glyph: IconMoonStars },
+  { href: "/", label: "Home", Glyph: IconLayoutDashboard },
+  { href: "/pipeline", label: "Pipeline", Glyph: IconGitBranch },
+  { href: "/monk-mode", label: "Monk", Glyph: IconMoonStars },
 ] as const;
 
-// Everything the tab bar does not already carry, in the sidebar's groups.
-// Monk Mode and the outreach queue are tabs, so they are left out here; a
-// group they empty is dropped rather than drawn as a heading over nothing.
+// Everything the tab bar does not already carry, in the sidebar's order but
+// without its headings: nine tiles are found faster as one grid of three than
+// as four short groups.
 const TAB_HREFS = new Set<string>([...TABS.map((t) => t.href), COPILOT.href]);
-const MORE_GROUPS = NAV_GROUPS.map((g) => ({
-  ...g,
-  items: g.items.filter((i) => !TAB_HREFS.has(i.href)),
-})).filter((g) => g.items.length > 0);
+const MORE_ITEMS = NAV_GROUPS.flatMap((g) => g.items).filter((i) => !TAB_HREFS.has(i.href));
+
+// Pages with a path below their section's but reached by the tabs at its head,
+// so they are one of its pages rather than something to come back from.
+const TABBED = /^\/(settings|monk-mode)\/[^/]+$|^\/ad-hub\/(desires|research)$/;
 
 function tabActive(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : isUnder(pathname, href);
@@ -78,11 +81,37 @@ export function MobileTopBar() {
   const { title, href } = titleFor(pathname);
   // A page below its section's root (a lead, a client, a concept) gets a way
   // back up to the list it came from.
-  const nested = href !== null && href !== "/" && pathname !== href;
+  const nested = href !== null && href !== "/" && pathname !== href && !TABBED.test(pathname);
   const [headingVisible, setHeadingVisible] = useState(true);
+  // What the bar says once the heading is gone: the heading itself.
+  const [heading, setHeading] = useState<string | null>(null);
+  const bar = useRef<HTMLElement>(null);
+  // The page's own back link (data-back), which knows its exact way up — a
+  // creative's concept, a lead's own channel. It is hidden on a phone, and the
+  // chevron stands in for it.
+  const [back, setBack] = useState<{ href: string; label: string } | null>(null);
 
   useEffect(() => {
+    const link = document.querySelector<HTMLAnchorElement>("main a[data-back]");
+    setBack(
+      link
+        ? {
+            href: link.getAttribute("href") ?? "/",
+            label: (link.textContent ?? "").replace(/^\s*←\s*/, "").trim(),
+          }
+        : null,
+    );
+    // A row of tabs or filters that runs off the side opens with the one that
+    // is on in view.
+    document.querySelectorAll<HTMLElement>("main .segment, main .m-pill-row").forEach((row) => {
+      const on = row.querySelector<HTMLElement>('.segment-item-on, [aria-pressed="true"], [aria-current="page"]');
+      if (!on || row.scrollWidth <= row.clientWidth) return;
+      const r = row.getBoundingClientRect();
+      const o = on.getBoundingClientRect();
+      if (o.right > r.right || o.left < r.left) row.scrollLeft += o.left - r.left - (r.width - o.width) / 2;
+    });
     const h1 = document.querySelector("main h1");
+    setHeading(h1?.textContent?.trim() || null);
     if (!h1) {
       setHeadingVisible(false);
       return;
@@ -90,27 +119,27 @@ export function MobileTopBar() {
     setHeadingVisible(true);
     const io = new IntersectionObserver(
       ([entry]) => setHeadingVisible(entry.isIntersecting),
-      // The bar's own height is taken off the top, so the heading counts as
-      // gone the moment it slides under the bar rather than off the screen.
-      { rootMargin: "-56px 0px 0px 0px" },
+      // Counted as gone once it is under the bar rather than off the screen —
+      // or, where the heading sits in the bar's own row, once it is halfway
+      // out of that row. Both are measured from below the notch.
+      { rootMargin: `-${(parseFloat(getComputedStyle(bar.current ?? h1).paddingTop) || 0) + (nested ? 48 : 24)}px 0px 0px 0px` },
     );
     io.observe(h1);
     return () => io.disconnect();
-  }, [pathname]);
+  }, [pathname, nested]);
 
   // The Dashboard's bar scrolls away with the page: logo and name inline,
   // set off by whitespace rather than a divider or a frosted background.
   if (pathname === "/") {
     return (
-      <header className="px-5 pt-[calc(env(safe-area-inset-top)+27px)] md:hidden">
+      <header className="px-4 pt-[calc(env(safe-area-inset-top)+10px)] md:hidden">
         <div className="flex h-11 items-center gap-3">
-          <Link href="/" aria-label="Dashboard" className="flex shrink-0 items-center gap-3">
-            <LogoIconChip className="!h-11 !w-11 !rounded-[11px]" />
-            <span className="display text-[20px] font-semibold text-ink">Spine Scale</span>
+          <Link href="/" aria-label="Dashboard" className="flex shrink-0 items-center gap-2.5">
+            <LogoIconChip className="!h-8 !w-8 !rounded-[8px]" />
+            <span className="display text-[16px] font-medium text-ink">Spine Scale</span>
           </Link>
           <div className="flex-1" />
           <JobPill variant="topbar" />
-          <DisplayModeToggle variant="topbar" />
           {/* PageActions portals the ⋯ button in here. */}
           <div id={TOPBAR_ACTIONS_ID} className="flex shrink-0 items-center" />
         </div>
@@ -119,30 +148,31 @@ export function MobileTopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/60 bg-bg/80 pt-[env(safe-area-inset-top)] backdrop-blur-md backdrop-saturate-150 md:hidden">
-      <div className="flex h-12 items-center gap-2 pl-2 pr-2">
+    <header
+      ref={bar}
+      data-clear={!nested && headingVisible ? "" : undefined}
+      className={`m-topbar md:hidden ${nested ? "" : "m-topbar-merge"}`}
+    >
+      <div className={`flex h-12 items-center gap-1 pr-2 ${nested ? "pl-1" : "pl-4"}`}>
         {nested ? (
           <Link
-            href={href}
-            aria-label={`Back to ${title}`}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-muted active:bg-wash"
+            href={back?.href ?? href}
+            aria-label={`Back to ${back?.label ?? title}`}
+            className="flex h-11 max-w-[45%] shrink-0 items-center gap-0.5 rounded-[10px] pl-1.5 pr-2 text-[15px] text-accent active:bg-wash"
           >
-            <IconChevronLeft size={22} stroke={1.75} />
+            <IconChevronLeft size={22} stroke={2} className="shrink-0" />
+            <span className={`truncate ${headingVisible ? "" : "hidden"}`}>{back?.label ?? title}</span>
           </Link>
-        ) : (
-          <Link href="/" aria-label="Dashboard" className="flex h-11 w-11 shrink-0 items-center justify-center">
-            <LogoIconChip className="!h-7 !w-7 !rounded-md" />
-          </Link>
-        )}
+        ) : null}
         <div
-          className={`display min-w-0 flex-1 truncate text-[15px] font-semibold text-ink transition-opacity ${
+          aria-hidden={headingVisible}
+          className={`display min-w-0 flex-1 truncate text-[16px] font-semibold text-ink transition-opacity ${
             headingVisible ? "opacity-0" : "opacity-100"
           }`}
         >
-          {title}
+          {heading ?? title}
         </div>
         <JobPill variant="topbar" />
-        <DisplayModeToggle variant="topbar" />
         {/* PageActions portals the ⋯ button in here. */}
         <div id={TOPBAR_ACTIONS_ID} className="flex shrink-0 items-center" />
       </div>
@@ -242,14 +272,10 @@ export function MobileTabBar() {
       </nav>
 
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="All pages">
-        <div className="space-y-5 pt-1">
-          {MORE_GROUPS.map((group) => (
-            <section key={group.label}>
-              <div className="pb-2 text-[11px] font-medium tracking-[0.06em] text-muted/80">
-                {group.label.toUpperCase()}
-              </div>
+        <div className="space-y-4 pt-1">
+          <div>
               <div className="grid grid-cols-3 gap-2">
-                {group.items.map((item) => {
+                {MORE_ITEMS.map((item) => {
                   const on = item.href === current;
                   return (
                     <Link
@@ -267,8 +293,7 @@ export function MobileTabBar() {
                   );
                 })}
               </div>
-            </section>
-          ))}
+          </div>
           <section className="space-y-1 border-t border-line/60 pt-3">
             <Link
               href={SETTINGS.href}
@@ -280,6 +305,7 @@ export function MobileTabBar() {
               {SETTINGS.label}
             </Link>
             <ThemeToggle collapsed={false} />
+            <DisplayModeToggle variant="sidebar" />
             <form action={logout}>
               <button
                 type="submit"

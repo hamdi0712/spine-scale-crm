@@ -628,7 +628,7 @@ export function JobPill({ variant }: { variant: "sidebar" | "rail" | "topbar" })
       type="button"
       onClick={() => openPanel(job.id, ref.current)}
       aria-label={`${label} — open progress`}
-      className={`num relative flex min-w-0 items-center gap-2 overflow-hidden rounded-full border border-line bg-surface text-xs font-medium tabular-nums text-ink shadow-card hover:bg-wash ${
+      className={`job-pill num relative flex min-w-0 items-center gap-2 overflow-hidden rounded-full border border-line bg-surface text-xs font-medium tabular-nums text-ink shadow-card hover:bg-wash ${
         variant === "topbar" ? "h-8 max-w-[150px] px-2.5" : "h-8 w-full px-3"
       }`}
     >

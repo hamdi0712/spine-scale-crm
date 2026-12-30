@@ -28,6 +28,7 @@
 // button on a single rejected candidate, where the reasoning being overruled
 // is on screen next to it.
 
+import PhoneLimit from "@/components/PhoneLimit";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
@@ -147,6 +148,8 @@ export default function DiscoveryList({
   // queue button in the page header acts on the same set — see
   // DiscoverySelection for why, and for the no-URL-no-storage rule it keeps.
   const { selected, setSelected } = useDiscoverySelection();
+  // Select mode, on a phone only.
+  const [picking, setPicking] = useState(false);
   const [pending, startTransition] = useTransition();
   const allRef = useRef<HTMLInputElement>(null);
 
@@ -465,10 +468,20 @@ export default function DiscoveryList({
         </div>
         {/* Count and view travel together, so a filter that changes the count
             never leaves the toggle sitting somewhere new. */}
-        <div className="ml-auto flex items-center gap-3 max-md:ml-0">
+        <div className="ml-auto flex items-center gap-3 max-md:ml-0 max-md:w-full max-md:justify-between">
           <span className="num text-xs text-muted">
             {visible.length} candidate{visible.length === 1 ? "" : "s"}
           </span>
+          <button
+            type="button"
+            className="text-[15px] font-medium text-accent md:hidden"
+            onClick={() => {
+              if (picking) setSelected(new Set());
+              setPicking((v) => !v);
+            }}
+          >
+            {picking ? "Done" : "Select"}
+          </button>
           {/* Cards first, because cards are what loads — a toggle whose second
               item is the default reads as though the first one were. */}
           {/* A phone always gets the cards; a nine-column table is not a
@@ -536,7 +549,7 @@ export default function DiscoveryList({
               type="button"
               onClick={() => setSelected(new Set())}
               disabled={pending}
-              className="btn-ghost ml-auto disabled:opacity-50 max-md:px-3"
+              className="btn-ghost ml-auto disabled:opacity-50 max-md:hidden"
             >
               {pending ? "Working…" : (
                 <>
@@ -556,7 +569,7 @@ export default function DiscoveryList({
           {/* The grid has no header row to hang "select all" off, so it gets
               its own — same checkbox, same rule about only reaching what is
               on screen. */}
-          <label className="mb-3 inline-flex cursor-pointer items-center gap-2.5 text-xs text-muted">
+          <label className={`mb-3 inline-flex cursor-pointer items-center gap-2.5 text-xs text-muted ${picking ? "" : "max-md:hidden"}`}>
             <input
               ref={allRef}
               type="checkbox"
@@ -589,16 +602,19 @@ export default function DiscoveryList({
                keeps the last column honest below 300px — a track that cannot
                have its minimum takes the container's width instead of
                overflowing it. */
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-stretch gap-4 wide:grid-cols-3 wide:gap-3">
+            <PhoneLimit count={visible.length} resetKey={visible[0]?.id}>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-stretch gap-4 max-md:gap-2 wide:grid-cols-3 wide:gap-3">
               {visible.map((row) => (
                 <CandidateCard
                   key={row.id}
                   row={row}
                   selected={selected.has(row.id)}
                   onToggle={(on) => toggleOne(row.id, on)}
+                  picking={picking}
                 />
               ))}
             </div>
+            </PhoneLimit>
           )}
         </>
       ) : (
@@ -770,8 +786,11 @@ function CandidateCard({
   row,
   selected,
   onToggle,
+  picking,
 }: {
   row: DiscoveryRow;
+  // A phone's card has no checkbox until Select is pressed.
+  picking: boolean;
   selected: boolean;
   onToggle: (on: boolean) => void;
 }) {
@@ -784,7 +803,7 @@ function CandidateCard({
        sits above the text so a click anywhere lands on it, and the checkbox is
        lifted above the overlay so it still takes its own clicks. */
     <div
-      className={`card card-interactive group relative flex flex-col p-4 wide:card-sheen wide:p-3.5 ${
+      className={`card card-interactive group relative flex flex-col p-4 max-md:p-3.5 wide:card-sheen wide:p-3.5 ${
         selected ? "border-accent/40 bg-accent/5" : "hover:bg-wash/40"
       }`}
     >
@@ -799,7 +818,7 @@ function CandidateCard({
           checked={selected}
           onChange={(e) => onToggle(e.target.checked)}
           aria-label={`Select ${row.clinicName}`}
-          className="relative z-20 mt-0.5 h-4 w-4 shrink-0 accent-accent"
+          className={`relative z-20 mt-0.5 h-4 w-4 shrink-0 accent-accent ${picking ? "" : "max-md:hidden"}`}
         />
         <div className="min-w-0 flex-1">
           <span
@@ -829,14 +848,16 @@ function CandidateCard({
         />
       </div>
 
-      <div className="mt-3.5 space-y-1.5 wide:mt-2.5 wide:space-y-0.5">
+      {/* On a phone the place is enough to know it by; where it came from,
+          the site and the batch are a tap away. */}
+      <div className="mt-3.5 space-y-1.5 max-md:mt-1 max-md:[&>p:not(.m-keep)]:hidden wide:mt-2.5 wide:space-y-0.5">
         <CardMeta
           icon="building"
           value={`${DISCOVERY_SOURCE_KIND_LABELS[row.discoverySource]}${
             row.source ? ` · ${row.source}` : ""
           }`}
         />
-        <CardMeta icon="mapPin" value={row.location} />
+        <CardMeta icon="mapPin" value={row.location} keep />
         <CardMeta icon="link" value={row.websiteUrl} />
         <CardMeta icon="mail" value={row.email} />
         <CardMeta icon="tag" value={row.batchLabel} />
@@ -856,7 +877,7 @@ function CandidateCard({
       {/* mt-auto so the footers line up across a row of cards whose middles
           are different heights — a clinic with no location is still a card the
           same shape as the one beside it. */}
-      <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 wide:pt-2.5 wide:text-[11px] wide:[&_.text-xs]:text-[11px]">
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 max-md:pt-2.5 wide:pt-2.5 wide:text-[11px] wide:[&_.text-xs]:text-[11px]">
         <DiscoveryStatusBadge status={row.status} />
         {row.talkingOnLinkedin && <TalkingOnLinkedinBadge />}
         <span className="num ml-auto shrink-0 text-xs text-muted">
@@ -869,10 +890,10 @@ function CandidateCard({
 
 // A fact about the clinic, or nothing at all. An empty row of dashes down a
 // card would be four lines saying nothing; the card just gets shorter.
-function CardMeta({ icon, value }: { icon: string; value: string | null }) {
+function CardMeta({ icon, value, keep = false }: { icon: string; value: string | null; keep?: boolean }) {
   if (!value) return null;
   return (
-    <p className="flex items-center gap-2 text-xs text-muted wide:text-[12.5px] wide:text-ink-soft">
+    <p className={`flex items-center gap-2 text-xs text-muted wide:text-[12.5px] wide:text-ink-soft ${keep ? "m-keep max-md:[&>svg]:hidden" : ""}`}>
       <Icon name={icon} className="h-3.5 w-3.5 text-muted/70 wide:h-[13px] wide:w-[13px]" />
       <span className="min-w-0 truncate" title={value}>
         {value}

@@ -20,7 +20,7 @@ export default async function ActivityPage() {
 
   return (
     <div>
-      <Link href="/" className="text-sm text-accent hover:underline">
+      <Link data-back href="/" className="max-md:hidden text-sm text-accent hover:underline">
         ← Dashboard
       </Link>
       <h1 className="display mt-2 text-[32px] font-semibold">Activity</h1>

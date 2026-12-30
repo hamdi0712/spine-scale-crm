@@ -19,9 +19,9 @@ export default async function NewCreativePage({
 
   return (
     <div className="max-w-3xl">
-      <Link
+      <Link data-back
         href={`/ad-hub/concepts/${concept.id}`}
-        className="text-sm text-accent hover:underline"
+        className="max-md:hidden text-sm text-accent hover:underline"
       >
         ← {concept.name}
       </Link>

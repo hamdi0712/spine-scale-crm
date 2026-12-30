@@ -1,3 +1,4 @@
+import MobileFold from "@/components/MobileFold";
 import Link from "next/link";
 import {
   addDays,
@@ -185,7 +186,7 @@ export default async function DailyKpiPage({
   const dayLabel = fmtDate(day);
 
   return (
-    <div>
+    <div className="max-md:flex max-md:flex-col">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display text-2xl font-semibold">Daily KPI</h1>
@@ -243,8 +244,10 @@ export default async function DailyKpiPage({
       )}
 
       {/* Tighter than the dashboard's headline row: four compact tiles on
-          one line, at the gap the rest of this page's rows use. */}
-      <div className="m-scroll-row m-kpi-row mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          one line, at the gap the rest of this page's rows use. Not on a
+          phone, where the breakdown is the same four numbers with their bars
+          and comes first. */}
+      <div className="mt-5 grid grid-cols-1 max-md:hidden gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {DAILY_KPI_KEYS.map((key) => {
           const monthly = isMonthly(key);
           // The button is offered on the day being looked at, and a past day
@@ -273,7 +276,7 @@ export default async function DailyKpiPage({
         })}
       </div>
 
-      <div className="mt-5 grid items-stretch gap-6 lg:grid-cols-4 max-md:grid-cols-1">
+      <div className="mt-5 grid items-stretch gap-6 lg:grid-cols-4 max-md:order-2 max-md:grid-cols-1 max-md:gap-4">
         <section className="card p-6 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
@@ -404,7 +407,7 @@ export default async function DailyKpiPage({
         </section>
       </div>
 
-      <div className="mt-5 grid items-stretch gap-6 lg:grid-cols-4 max-md:grid-cols-1">
+      <div className="mt-5 grid items-stretch gap-6 lg:grid-cols-4 max-md:order-1 max-md:grid-cols-1 max-md:gap-4">
         <section className="card lg:col-span-3">
           <div className="border-b border-line/60 px-6 py-4">
             <h2 className="display text-xl font-semibold">
@@ -646,8 +649,10 @@ export default async function DailyKpiPage({
         </section>
       </div>
 
-      <div className="mt-5">
-        <DailyKpiGoalsForm goals={goals} save={saveDailyKpiGoals} />
+      <div className="mt-5 max-md:order-3">
+        <MobileFold title="Change goals">
+          <DailyKpiGoalsForm goals={goals} save={saveDailyKpiGoals} />
+        </MobileFold>
       </div>
     </div>
   );

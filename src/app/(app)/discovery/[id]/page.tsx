@@ -86,9 +86,9 @@ export default async function DiscoveryCandidatePage({
     <div>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <Link
+          <Link data-back
             href="/discovery"
-            className="text-sm text-accent hover:underline"
+            className="max-md:hidden text-sm text-accent hover:underline"
           >
             ← Discovery
           </Link>

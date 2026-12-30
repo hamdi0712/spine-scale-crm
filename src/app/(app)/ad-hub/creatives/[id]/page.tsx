@@ -64,9 +64,9 @@ export default async function CreativeDetailPage({
     <div>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <Link
+          <Link data-back
             href={`/ad-hub/concepts/${concept.id}`}
-            className="text-sm text-accent hover:underline"
+            className="max-md:hidden text-sm text-accent hover:underline"
           >
             ← {concept.name}
           </Link>

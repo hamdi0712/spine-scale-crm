@@ -1,3 +1,4 @@
+import MobileFold from "@/components/MobileFold";
 import PageActions from "@/components/PageActions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -88,7 +89,7 @@ export default async function ClientDetailPage({
           pushing the header wider than the page. */}
       <div className="flex items-start justify-between max-lg:flex-wrap max-lg:gap-4">
         <div>
-          <Link href="/clients" className="text-sm text-accent hover:underline">
+          <Link data-back href="/clients" className="max-md:hidden text-sm text-accent hover:underline">
             ← Clients
           </Link>
           <div className="mt-2 flex items-center gap-3 max-md:flex-wrap max-md:gap-2">
@@ -167,9 +168,10 @@ export default async function ClientDetailPage({
         </div>
       </section>
 
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-5 max-md:grid-cols-1">
-        <section className="lg:col-span-2">
-          <h2 className="display mb-4 text-xl font-semibold">Client details</h2>
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-5 max-md:grid-cols-1 max-md:gap-6">
+        <section className="max-md:order-2 lg:col-span-2">
+          <MobileFold title="Client details">
+          <h2 className="display mb-4 text-xl font-semibold max-md:hidden">Client details</h2>
           <form action={update} className="card space-y-5 p-6">
             <div>
               <label className="field-label" htmlFor="clinicName">
@@ -403,6 +405,7 @@ export default async function ClientDetailPage({
               </button>
             </div>
           </form>
+          </MobileFold>
         </section>
 
         <section className="lg:col-span-3">
@@ -424,7 +427,7 @@ export default async function ClientDetailPage({
                     key={item.id}
                     className="min-h-[56px] border-b border-line/60 px-4 py-3 last:border-b-0 hover:bg-wash/60"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 max-md:gap-2">
                       <div className="flex shrink-0 overflow-hidden rounded-full border border-line">
                         {CHECKLIST_STATUSES.map((s) => {
                           const setStatus = setChecklistItemStatus.bind(
@@ -472,7 +475,7 @@ export default async function ClientDetailPage({
                       )}
                       {/* Blocking items are what the dashboard lifts to the
                           top of Today's focus while a client is onboarding. */}
-                      <form action={toggleBlocking} className="shrink-0">
+                      <form action={toggleBlocking} className={`shrink-0 ${item.blocking ? "" : "max-md:hidden"}`}>
                         <button
                           type="submit"
                           title={
@@ -500,7 +503,7 @@ export default async function ClientDetailPage({
                         ×
                       </ConfirmForm>
                     </div>
-                    <form action={setNotes} className="mt-1 pl-[110px]">
+                    <form action={setNotes} className={`mt-1 pl-[110px] max-md:pl-0 ${item.notes ? "" : "max-md:hidden"}`}>
                       <input
                         name="notes"
                         defaultValue={item.notes ?? ""}
@@ -530,13 +533,16 @@ export default async function ClientDetailPage({
         </section>
       </div>
 
-      <section className="mt-8">
-        <h2 className="display mb-4 text-xl font-semibold">Calls</h2>
+      <section className="mt-8 max-md:!mt-2">
+        <MobileFold title="Calls" hint={client.calls.length || null}>
+        <h2 className="display mb-4 text-xl font-semibold max-md:hidden">Calls</h2>
         <CallLog calls={client.calls} addAction={addCall} />
+        </MobileFold>
       </section>
 
-      <section className="mt-8">
-        <h2 className="display mb-4 text-xl font-semibold">Invoices</h2>
+      <section className="mt-8 max-md:!mt-2">
+        <MobileFold title="Invoices" hint={client.invoices.length || null}>
+        <h2 className="display mb-4 text-xl font-semibold max-md:hidden">Invoices</h2>
         <div className="card p-6">
           <InvoiceLog
             clientId={client.id}
@@ -544,6 +550,7 @@ export default async function ClientDetailPage({
             defaultAmount={client.monthlyFee}
           />
         </div>
+        </MobileFold>
       </section>
     </div>
   );

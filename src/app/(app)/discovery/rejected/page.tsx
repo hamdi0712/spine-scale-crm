@@ -96,7 +96,7 @@ export default async function RejectedCandidatesPage({
     <div className="max-w-4xl">
       <div className="flex items-end justify-between gap-4 max-md:flex-col max-md:items-stretch max-md:gap-4">
         <div>
-          <Link href="/discovery" className="text-sm text-accent hover:underline">
+          <Link data-back href="/discovery" className="max-md:hidden text-sm text-accent hover:underline">
             ← Discovery
           </Link>
           <h1 className="display mt-2 text-[32px] font-semibold">

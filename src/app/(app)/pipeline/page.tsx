@@ -12,6 +12,7 @@ import { stepCostPerCandidate } from "@/lib/pipelineSettings";
 import MechanismPicker from "@/components/MechanismPicker";
 import { cookies } from "next/headers";
 import ChannelToggle from "@/components/ChannelToggle";
+import InboxCapacity from "@/components/InboxCapacity";
 import EmailLeadTable, { EmailLeadRow } from "@/components/EmailLeadTable";
 import { PIPELINE_CHANNEL_COOKIE, PIPELINE_EMAIL_TAB_COOKIE, PIPELINE_LINKEDIN_STAGE_COOKIE, readPipelinePageChannel } from "@/lib/emailChannel";
 import { loadEmailView } from "@/lib/emailWorkflowRead";
@@ -112,7 +113,7 @@ export default async function PipelinePage({
 
   return (
     <div className="wide-format">
-      <div className="flex items-end justify-between max-md:flex-col max-md:items-stretch max-md:gap-4">
+      <div className="flex items-end justify-between md:max-lg:flex-wrap md:max-lg:gap-y-3 max-md:flex-col max-md:items-stretch max-md:gap-4">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="display text-[32px] font-semibold">Pipeline</h1>
@@ -201,7 +202,7 @@ export default async function PipelinePage({
         </div>
       )}
 
-      <div className="mt-8 wide:mt-4">
+      <div className="mt-8 max-md:!mt-3 wide:mt-4">
         {view === "board" ? (
           <KanbanBoard leads={serialized} />
         ) : view === "untagged" ? (
@@ -245,16 +246,33 @@ async function EmailPipeline({ tab }: { tab?: string }) {
             <Link href="/outreach" className="underline">Needs you</Link>
           </p>
         </div>
-        <div className="flex items-center gap-2 max-md:[&>*]:flex-1 wide:[&_.btn-primary]:!h-8 wide:[&_.btn-primary]:!px-3.5 wide:[&_.btn-primary]:!text-[13px] wide:[&_.btn]:!h-8 wide:[&_.btn]:!px-3 wide:[&_.btn]:!text-[13px]">
+        {/* On a phone these go behind the top bar's ⋯: the list is what the
+            page is opened for. Needs you is linked from the line above on a
+            desktop, so it is in the menu only where that line is not. */}
+        <PageActions className="flex items-center gap-2 wide:[&_.btn-primary]:!h-8 wide:[&_.btn-primary]:!px-3.5 wide:[&_.btn-primary]:!text-[13px] wide:[&_.btn]:!h-8 wide:[&_.btn]:!px-3 wide:[&_.btn]:!text-[13px]">
           <Link href="/discovery/import/clinic" className="btn-primary justify-center">
             Find clinics
           </Link>
-        </div>
+          <Link href="/outreach?channel=email" className="btn md:hidden">
+            Needs you
+          </Link>
+          <Link href="/pipeline/new" className="btn md:hidden">
+            New lead
+          </Link>
+        </PageActions>
       </div>
+
+      {/* A phone's version of the cards below: the day's sending as one
+          reading. Ready and Due today are the list's own tabs. */}
+      {counters.length > 0 && (
+        <div className="mt-3 md:hidden">
+          <InboxCapacity inboxes={counters.map((c) => ({ id: c.id, short: c.short, sent: c.sent, limit: c.limit }))} />
+        </div>
+      )}
 
       {/* Today at a glance: what can go now, what is due, and each inbox and
           the check budget against their limits. */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] wide:mt-4 wide:gap-2.5">
+      <div className={`mt-6 grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] wide:mt-4 wide:gap-2.5 ${counters.length > 0 ? "max-md:hidden" : ""}`}>
         <StatCard label="Ready to send" value={String(ready)} tone={ready > 0 ? "text-teal" : "text-ink"} />
         <StatCard label="Follow-ups due today" value={String(due)} tone={due > 0 ? "text-warn" : "text-ink"} />
         {counters.length === 0 ? (
@@ -287,7 +305,7 @@ async function EmailPipeline({ tab }: { tab?: string }) {
       {starters.length > 0 && <StarterCopyBanner remaining={starters} className="mt-6" />}
       <JobProgressFor source="contact-finder" className="mt-6" />
 
-      <div className="mt-8 wide:mt-4">
+      <div className="mt-8 max-md:!mt-3 wide:mt-4">
         {rows.length === 0 ? (
           <div className="card px-6 py-12 text-center">
             <p className="text-sm font-medium text-ink">No email leads yet</p>
@@ -300,7 +318,7 @@ async function EmailPipeline({ tab }: { tab?: string }) {
             </Link>
           </div>
         ) : (
-          <EmailLeadTable rows={rows} initialTab={tab} />
+          <EmailLeadTable rows={rows} initialTab={tab} inboxOrder={counters.map((c) => c.address)} />
         )}
       </div>
     </div>

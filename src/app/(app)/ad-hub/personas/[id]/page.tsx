@@ -42,7 +42,7 @@ export default async function PersonaDetailPage({
     <div>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <Link href="/ad-hub" className="text-sm text-accent hover:underline">
+          <Link data-back href="/ad-hub" className="max-md:hidden text-sm text-accent hover:underline">
             ← Ad Hub
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">

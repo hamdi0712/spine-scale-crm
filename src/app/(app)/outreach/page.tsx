@@ -12,6 +12,7 @@ import ChannelToggle from "@/components/ChannelToggle";
 import { cookies } from "next/headers";
 import { OUTREACH_CHANNEL_COOKIE, readPipelineChannel } from "@/lib/emailChannel";
 import { loadEmailQueue } from "@/lib/emailBucketsRead";
+import PhoneLimit from "@/components/PhoneLimit";
 import ContactFinderRetryButton from "@/components/ContactFinderRetryButton";
 import FindingContactsLine from "@/components/FindingContactsLine";
 
@@ -142,23 +143,29 @@ async function EmailQueue() {
           </p>
         </div>
       ) : (
-        <ul className="card mt-6 divide-y divide-line">
+        <div className="mt-6 max-md:mt-3">
+        <PhoneLimit count={queue.length}>
+        <ul className="card divide-y divide-line">
           {queue.map((l) => (
-            <li key={l.id} className="flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:justify-between">
+            <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-3 md:gap-2">
               <div className="min-w-0">
-                <Link href={`/pipeline/${l.id}`} className="text-sm font-medium hover:underline">
+                <div className="max-md:flex max-md:items-baseline">
+                <Link href={`/pipeline/${l.id}`} className="text-sm font-medium hover:underline max-md:min-w-0 max-md:truncate max-md:py-0.5 max-md:text-[15px]">
                   {l.clinicName}
                 </Link>
-                {l.icpTier && <span className="num ml-2 text-xs text-muted">{l.icpTier}</span>}
+                {l.icpTier && <span className="num ml-2 shrink-0 text-xs text-muted">{l.icpTier}</span>}
+                </div>
                 <p className="truncate text-xs text-muted">
                   {[l.contactName, l.email ? `${l.email} · ${l.emailDetail}` : null, l.location].filter(Boolean).join(" · ") || "Nothing yet"}
                 </p>
                 <p className="text-xs font-medium text-warn">{l.reason}</p>
               </div>
-              <ContactFinderRetryButton leadId={l.id} />
+              <div className="shrink-0"><ContactFinderRetryButton leadId={l.id} /></div>
             </li>
           ))}
         </ul>
+        </PhoneLimit>
+        </div>
       )}
 
     </div>

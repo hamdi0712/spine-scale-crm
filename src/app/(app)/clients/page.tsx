@@ -36,7 +36,7 @@ export default async function ClientsPage() {
       </div>
 
       <div className="card mt-8 overflow-x-auto">
-        <table className="m-cards w-full">
+        <table className="m-cards m-cards-dense w-full">
           <thead>
             <tr>
               <th className="th">Clinic</th>
@@ -96,9 +96,9 @@ export default async function ClientsPage() {
                       <TrendArrow trend={health.trend} />
                     </span>
                   ) : client.status === "ONBOARDING" ? (
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-2 max-md:flex-wrap max-md:gap-y-0">
                       <ClientStatusBadge status={client.status} />
-                      <span className="num text-xs text-muted">
+                      <span className="num text-xs text-muted max-md:hidden">
                         {progress}%
                       </span>
                     </span>
@@ -121,7 +121,7 @@ export default async function ClientsPage() {
                     }))}
                   />
                 </td>
-                <td className="td text-right">
+                <td data-m="hide" className="td text-right">
                   <ConfirmForm
                     action={deleteClient.bind(null, client.id)}
                     message={clientDeleteMessage(client.clinicName)}
