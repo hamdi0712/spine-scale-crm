@@ -318,7 +318,7 @@ async function EmailPipeline({ tab }: { tab?: string }) {
             </Link>
           </div>
         ) : (
-          <EmailLeadTable rows={rows} initialTab={tab} />
+          <EmailLeadTable rows={rows} initialTab={tab} inboxOrder={counters.map((c) => c.address)} />
         )}
       </div>
     </div>

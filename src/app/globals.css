@@ -2401,11 +2401,6 @@ html[data-mode="pro"] :is(.helper-text, .guided-only):first-child + * {
     white-space: nowrap;
   }
 
-  .card > .m-limit > .btn {
-    width: calc(100% - 24px);
-    margin: 12px;
-  }
-
   /* A text box as tall as what is in it, so an email reads whole instead of
      scrolling inside itself. */
   .m-autosize {

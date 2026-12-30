@@ -14,7 +14,7 @@ export interface InboxReading {
 }
 
 // One hue each, in the order the inboxes are in. Red is kept for over.
-const HUES = ["var(--c-accent)", "var(--c-teal)", "var(--c-purple)", "var(--c-pink)"];
+export const INBOX_HUES = ["var(--c-accent)", "var(--c-teal)", "var(--c-purple)", "var(--c-pink)"];
 
 export default function InboxCapacity({ inboxes }: { inboxes: InboxReading[] }) {
   const sent = inboxes.reduce((n, i) => n + i.sent, 0);
@@ -49,7 +49,7 @@ export default function InboxCapacity({ inboxes }: { inboxes: InboxReading[] }) 
       <ul className="mt-4 flex flex-wrap gap-x-3 gap-y-3.5">
         {inboxes.map((i, n) => {
           const over = i.sent > i.limit;
-          const hue = over ? "var(--c-bad)" : HUES[n % HUES.length];
+          const hue = over ? "var(--c-bad)" : INBOX_HUES[n % INBOX_HUES.length];
           const pct = i.limit > 0 ? Math.min(100, (i.sent / i.limit) * 100) : 0;
           return (
             <li key={i.id} className="min-w-0 grow" style={{ flexBasis: `calc(${100 / perRow}% - 12px)` }}>

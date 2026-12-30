@@ -7,7 +7,8 @@ import { IconAdjustmentsHorizontal, IconChevronRight, IconLayoutGrid, IconList, 
 import { EMAIL_LEAD_NEXT, EmailLeadStatus } from "@/lib/emailChannel";
 import { IcpTier } from "@/lib/icp";
 import { EmailToSend, inboxShort } from "@/lib/emailWorkflow";
-import { EmailStatusBadge, IcpScoreBadge, IcpTierChip } from "@/components/Badge";
+import { INBOX_HUES } from "@/components/InboxCapacity";
+import { EmailStatusBadge, EmailStepBadge, IcpScoreBadge, IcpTierChip } from "@/components/Badge";
 import EmailSendButtons, { RiskyTag } from "@/components/EmailSendButtons";
 import { LostTag, isLost } from "@/components/LostLeads";
 import {
@@ -97,7 +98,9 @@ const LOOKUP_TABS: [Selection["status"], string][] = [
 // reads the same on every visit. Due today opens first when there is any:
 // it is the work that cannot wait.
 // initialTab: the tab a link opened the page on (?tab=, from a Dashboard card).
-export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRow[]; initialTab?: string }) {
+// inboxOrder: the inboxes as the sending card lists them, so each keeps the
+// colour it has there.
+export default function EmailLeadTable({ rows, initialTab, inboxOrder = [] }: { rows: EmailLeadRow[]; initialTab?: string; inboxOrder?: string[] }) {
   const router = useRouter();
   const due = rows.filter((r) => r.followUpDueToday && !isLost(r.stage)).length;
   // One contact chip and at most one status chip (src/lib/emailFilters.ts).
@@ -412,12 +415,14 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
         )}
       </ul>
 
-      {/* A phone gets one list, two lines to a clinic: who and where it
-          stands, then the address and the inbox it goes from. The whole row
-          opens the lead, where the send buttons are docked under the thumb;
-          on the row they would be three more things to press thirty times
-          over, one of which marks an email sent. */}
-      <div className="card overflow-hidden md:hidden">
+      {/* A phone gets a card per clinic, under a head of its own. A card is
+          the name its emails use and which email is up, then the next move and
+          the inbox it goes from. The whole card opens the lead, where the send
+          buttons are docked under the thumb; on the card they would be three
+          more things to press thirty times over, one of which marks an email
+          sent. */}
+      <div className="md:hidden">
+      <div className="card overflow-hidden">
         {/* The list's own head, so it reads as one thing: find a clinic, pick
             what the work is, and the rows. Who it goes to, the tier, the
             inbox and the order are the rarer questions, behind the button. */}
@@ -443,7 +448,7 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
             {narrowed > 0 && <span className="num">{narrowed}</span>}
           </button>
         </div>
-        <div className="grid grid-cols-4 gap-2 border-b border-line/70 px-3 pb-3 max-[359px]:gap-1.5" role="group" aria-label="Show">
+        <div className="grid grid-cols-4 gap-2 px-3 pb-3 max-[359px]:gap-1.5" role="group" aria-label="Show">
           {views.map((v) => (
             <button
               key={v.label}
@@ -465,50 +470,16 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
             </button>
           ))}
         </div>
+      </div>
         <PhoneLimit count={shown.length} resetKey={`${writeSelection(sel)}|${q}|${tiers.size}|${inbox}|${sort}`}>
-          <ul className="divide-y divide-line/60">
+          <ul className="mt-3 space-y-2.5">
             {shown.map((row) => (
               <li key={row.id}>
-                {/* One name and room round it. The address is on the lead; the
-                    row keeps the height it had with one. */}
-                <Link href={`/pipeline/${row.id}`} className="flex min-h-[67px] items-center gap-3 px-4 py-3 active:bg-wash/70">
-                  <span className="flex min-w-0 flex-1 items-center gap-3">
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${row.icpTier && row.icpTier in TIER_DOT ? TIER_DOT[row.icpTier as "A" | "B" | "C"] : "bg-line"}`}
-                      aria-label={row.icpTier ? `${row.icpTier}-tier` : "Not scored"}
-                    />
-                    <span className="truncate text-[16px] font-medium text-ink">{row.shortName}</span>
-                    {(row.riskyAccepted || row.duplicates.length > 0 || (tagLost && isLost(row.stage))) && (
-                      <span className="-ml-1 flex shrink-0 items-center gap-1 [&>*]:!ml-0">
-                        {tagLost && isLost(row.stage) && <LostTag />}
-                        {row.riskyAccepted && <RiskyTag />}
-                        <DuplicateTag also={row.duplicates} />
-                      </span>
-                    )}
-                  </span>
-                  <span className="shrink-0 text-right">
-                    {row.sendBlocked && !row.toSend ? (
-                      <span className="text-[13px] font-medium text-bad">Can&apos;t send</span>
-                    ) : row.toSend ? (
-                      <>
-                        <span className="block text-[13px] font-medium text-accent">{row.toSend.label}</span>
-                        <span className="mt-0.5 block text-xs text-muted">{inboxShort(row.toSend.from)}</span>
-                      </>
-                    ) : row.followUpDueToday ? (
-                      // Due, but something on the lead holds it back.
-                      <>
-                        <span className="block text-[13px] font-medium text-warn">Due</span>
-                        <span className="mt-0.5 block text-xs text-muted">Check first</span>
-                      </>
-                    ) : (
-                      <EmailStatusBadge status={row.status} />
-                    )}
-                  </span>
-                </Link>
+                <PhoneCard row={row} tagLost={tagLost} inboxOrder={inboxOrder} />
               </li>
             ))}
             {shown.length === 0 && (
-              <li className="px-4 py-10 text-center text-sm text-muted">
+              <li className="card px-4 py-10 text-center text-sm text-muted">
                 {q ? "No clinic matches that search." : sel.status === "due" ? "No follow-ups due. You're caught up." : "Nothing here right now."}
                 {/* The search is of the view that is on; one press widens it. */}
                 {q && sel.status !== null && (
@@ -717,6 +688,72 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
         </table>
       </div>
     </div>
+  );
+}
+
+// One clinic on a phone.
+//
+// The pill says which email is up when there is one, since under Due today
+// "In sequence" would be on every card. The line at the foot is the next move,
+// in blue where it is the operator's and grey where it is only a wait.
+function PhoneCard({ row, tagLost, inboxOrder }: { row: EmailLeadRow; tagLost: boolean; inboxOrder: string[] }) {
+  const from = row.toSend?.from ?? row.inbox;
+  const n = from ? inboxOrder.indexOf(from) : -1;
+  const blocked = !!row.sendBlocked && !row.toSend;
+  const held = !blocked && !row.toSend && row.followUpDueToday;
+  const waiting = !blocked && !row.toSend && !held && (row.status === "in_sequence" || row.status === "stopped" || row.status === "not_ab" || row.status === "form_sent");
+  const next = row.toSend
+    ? `Send ${row.toSend.step === 0 ? row.toSend.label : "the follow-up"}`
+    : blocked
+      ? "See what is missing"
+      : held
+        ? "Check the lead first"
+        : row.form?.lastSentLabel
+          ? row.form.lastSentLabel
+          : row.status === "in_sequence"
+            ? // The date is what a wait is about: "Follow-up 1 due Jan 3".
+              (/follow-up \d+ due .+$/.exec(row.sequence)?.[0].replace(/^f/, "F") ?? row.sequence)
+            : EMAIL_LEAD_NEXT[row.status];
+  return (
+    <Link href={`/pipeline/${row.id}`} className="card card-interactive block p-4">
+      <span className="flex items-start justify-between gap-3">
+        <span className="flex min-w-0 items-start gap-2.5">
+          <span
+            className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${row.icpTier && row.icpTier in TIER_DOT ? TIER_DOT[row.icpTier as "A" | "B" | "C"] : "bg-line"}`}
+            aria-label={row.icpTier ? `${row.icpTier}-tier` : "Not scored"}
+          />
+          <span className="line-clamp-2 text-[16px] font-medium leading-[22px] text-ink">{row.shortName}</span>
+        </span>
+        <span className="shrink-0">
+          {row.toSend ? (
+            <EmailStepBadge label={row.toSend.step === 0 ? "Ready" : row.toSend.label} tone={row.toSend.step === 0 ? "teal" : "blue"} />
+          ) : blocked ? (
+            <EmailStepBadge label="Can't send" tone="red" />
+          ) : held ? (
+            <EmailStepBadge label="On hold" tone="amber" />
+          ) : (
+            <EmailStatusBadge status={row.status} />
+          )}
+        </span>
+      </span>
+      <span className="mt-3.5 flex items-center justify-between gap-3 pl-[18px] text-[13px]">
+        <span className="flex min-w-0 items-center gap-2 [&>*]:!ml-0">
+          <span className={`min-w-0 truncate ${waiting ? "text-muted" : "font-medium text-accent"}`}>
+            {next}
+            {!waiting && " →"}
+          </span>
+          {tagLost && isLost(row.stage) && <LostTag />}
+          {row.riskyAccepted && <RiskyTag />}
+          <DuplicateTag also={row.duplicates} />
+        </span>
+        {from && (
+          <span className="flex shrink-0 items-center gap-1.5 text-muted">
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: `rgb(${n >= 0 ? INBOX_HUES[n % INBOX_HUES.length] : "var(--c-muted)"})` }} aria-hidden />
+            {inboxShort(from)}
+          </span>
+        )}
+      </span>
+    </Link>
   );
 }
 
