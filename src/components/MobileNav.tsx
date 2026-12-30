@@ -103,7 +103,7 @@ export function MobileTopBar() {
     );
     // A row of tabs or filters that runs off the side opens with the one that
     // is on in view.
-    document.querySelectorAll<HTMLElement>("main .segment, main .m-pill-row, main .m-tabs").forEach((row) => {
+    document.querySelectorAll<HTMLElement>("main .segment, main .m-pill-row").forEach((row) => {
       const on = row.querySelector<HTMLElement>('.segment-item-on, [aria-pressed="true"], [aria-current="page"]');
       if (!on || row.scrollWidth <= row.clientWidth) return;
       const r = row.getBoundingClientRect();

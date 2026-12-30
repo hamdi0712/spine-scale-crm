@@ -36,6 +36,8 @@ import { PIPELINE_EMAIL_TAB_COOKIE, recalledPipelineFilter, rememberPipelineFilt
 export interface EmailLeadRow {
   id: string;
   clinicName: string;
+  // The name its emails greet it by, for the phone's list.
+  shortName: string;
   contactName: string | null;
   location: string | null;
   email: string | null;
@@ -79,6 +81,14 @@ export interface EmailLeadRow {
 
 const VIEW_KEY = "pipeline-email-view";
 const TIER_DOT: Record<"A" | "B" | "C", string> = { A: "bg-ok", B: "bg-warn", C: "bg-bad" };
+
+// The statuses that are looked up rather than worked through.
+const LOOKUP_TABS: [Selection["status"], string][] = [
+  [null, "All"],
+  ["sequence", "In sequence"],
+  ["done", "Done"],
+  ["lost", "Lost"],
+];
 
 // The chips and their rules: src/lib/emailFilters.ts (pure, and tested).
 
@@ -171,21 +181,29 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
           : 0,
     );
   const cards = view === "cards";
-  // The phone's status tabs: every status, "All" being none of them. An empty
-  // one is left off, except the two the day turns on.
+  // What the phone's list is showing. Three of the statuses are work — a
+  // follow-up due, an email ready, a lead to fix — and are always one press
+  // away. The rest are places to look something up, so they are in the filter
+  // sheet; the fourth button is All, and carries the name of whichever of
+  // them is on, so it is also the way back.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const phoneTabs: { key: Selection["status"]; label: string; count: number }[] = [
-    { key: null, label: "All", count: visibleRows(rows, { ...sel, status: null }, viewFilters).length },
-    ...STATUS_TABS.map(([key, label]) => ({ key, label, count: chipCount(rows, sel, key, viewFilters) })).filter(
-      (t) => t.count > 0 || t.key === "due" || t.key === "ready" || t.key === sel.status,
-    ),
+  const lookup = LOOKUP_TABS.find(([key]) => key !== null && key === sel.status) ?? null;
+  const statusCount = (key: Selection["status"]) =>
+    key === null ? visibleRows(rows, { ...sel, status: null }, viewFilters).length : chipCount(rows, sel, key, viewFilters);
+  const views: { key: Selection["status"]; label: string; on: boolean; count: number }[] = [
+    { key: "due", label: "Due today", on: sel.status === "due", count: statusCount("due") },
+    { key: "ready", label: "Ready", on: sel.status === "ready", count: statusCount("ready") },
+    { key: "work", label: "Needs work", on: sel.status === "work", count: statusCount("work") },
+    lookup
+      ? { key: null, label: lookup[1], on: true, count: statusCount(lookup[0]) }
+      : { key: null, label: "All", on: sel.status === null, count: statusCount(null) },
   ];
   function pickStatus(status: Selection["status"]) {
     const next = { ...sel, status };
     setSel(next);
     rememberPipelineFilter(PIPELINE_EMAIL_TAB_COOKIE, writeSelection(next));
   }
-  const narrowed = (sel.contact !== "all" ? 1 : 0) + (tiers.size > 0 ? 1 : 0) + (inbox ? 1 : 0) + (sort !== "updated" ? 1 : 0);
+  const narrowed = (lookup ? 1 : 0) + (sel.contact !== "all" ? 1 : 0) + (tiers.size > 0 ? 1 : 0) + (inbox ? 1 : 0) + (sort !== "updated" ? 1 : 0);
   const tagLost = sel.status !== "lost";
   const extras = (
     <>
@@ -425,17 +443,25 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
             {narrowed > 0 && <span className="num">{narrowed}</span>}
           </button>
         </div>
-        <div className="m-tabs" role="group" aria-label="Status">
-          {phoneTabs.map((t) => (
+        <div className="grid grid-cols-4 gap-2 border-b border-line/70 px-3 pb-3 max-[359px]:gap-1.5" role="group" aria-label="Show">
+          {views.map((v) => (
             <button
-              key={t.key ?? "all"}
+              key={v.label}
               type="button"
-              aria-pressed={sel.status === t.key}
-              onClick={() => pickStatus(t.key)}
-              className="m-tab"
+              aria-pressed={v.on}
+              onClick={() => pickStatus(v.key)}
+              className={`flex h-[58px] min-w-0 flex-col items-center justify-center rounded-[12px] border transition-[transform,background-color,border-color] active:scale-[0.97] ${
+                v.on ? "border-accent/40 bg-accent-soft" : "border-line bg-wash/40"
+              }`}
             >
-              {t.label}
-              <span className="num">{t.count}</span>
+              <span
+                className={`text-[19px] font-semibold leading-6 [font-variant-numeric:proportional-nums] ${
+                  v.on ? "text-accent" : v.count === 0 ? "text-muted/60" : "text-ink"
+                }`}
+              >
+                {v.count}
+              </span>
+              <span className={`max-w-full truncate px-0.5 text-xs max-[359px]:px-0 max-[359px]:text-[10.5px] max-[359px]:tracking-tight ${v.on ? "font-medium text-accent" : "text-muted"}`}>{v.label}</span>
             </button>
           ))}
         </div>
@@ -443,25 +469,22 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
           <ul className="divide-y divide-line/60">
             {shown.map((row) => (
               <li key={row.id}>
-                <Link href={`/pipeline/${row.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-wash/70">
-                  <span className="min-w-0 flex-1">
-                    <span className="flex min-w-0 items-center gap-2">
-                      {row.icpTier && row.icpTier in TIER_DOT && (
-                        <span
-                          className={`h-2 w-2 shrink-0 rounded-full ${TIER_DOT[row.icpTier as "A" | "B" | "C"]}`}
-                          aria-label={`${row.icpTier}-tier`}
-                        />
-                      )}
-                      <span className="truncate text-[15px] font-medium leading-snug text-ink">{row.clinicName}</span>
-                      {tagLost && isLost(row.stage) && <LostTag />}
-                    </span>
-                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
-                      <span className="truncate">
-                        {row.form ? (row.form.lastSentLabel ?? "Contact form") : (row.email ?? "No email yet")}
+                {/* One name and room round it. The address is on the lead; the
+                    row keeps the height it had with one. */}
+                <Link href={`/pipeline/${row.id}`} className="flex min-h-[67px] items-center gap-3 px-4 py-3 active:bg-wash/70">
+                  <span className="flex min-w-0 flex-1 items-center gap-3">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${row.icpTier && row.icpTier in TIER_DOT ? TIER_DOT[row.icpTier as "A" | "B" | "C"] : "bg-line"}`}
+                      aria-label={row.icpTier ? `${row.icpTier}-tier` : "Not scored"}
+                    />
+                    <span className="truncate text-[16px] font-medium text-ink">{row.shortName}</span>
+                    {(row.riskyAccepted || row.duplicates.length > 0 || (tagLost && isLost(row.stage))) && (
+                      <span className="-ml-1 flex shrink-0 items-center gap-1 [&>*]:!ml-0">
+                        {tagLost && isLost(row.stage) && <LostTag />}
+                        {row.riskyAccepted && <RiskyTag />}
+                        <DuplicateTag also={row.duplicates} />
                       </span>
-                      {row.riskyAccepted && <RiskyTag />}
-                      <DuplicateTag also={row.duplicates} />
-                    </span>
+                    )}
                   </span>
                   <span className="shrink-0 text-right">
                     {row.sendBlocked && !row.toSend ? (
@@ -470,6 +493,12 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
                       <>
                         <span className="block text-[13px] font-medium text-accent">{row.toSend.label}</span>
                         <span className="mt-0.5 block text-xs text-muted">{inboxShort(row.toSend.from)}</span>
+                      </>
+                    ) : row.followUpDueToday ? (
+                      // Due, but something on the lead holds it back.
+                      <>
+                        <span className="block text-[13px] font-medium text-warn">Due</span>
+                        <span className="mt-0.5 block text-xs text-muted">Check first</span>
                       </>
                     ) : (
                       <EmailStatusBadge status={row.status} />
@@ -480,7 +509,13 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
             ))}
             {shown.length === 0 && (
               <li className="px-4 py-10 text-center text-sm text-muted">
-                {q ? "No clinic matches that search." : "Nothing here right now."}
+                {q ? "No clinic matches that search." : sel.status === "due" ? "No follow-ups due. You're caught up." : "Nothing here right now."}
+                {/* The search is of the view that is on; one press widens it. */}
+                {q && sel.status !== null && (
+                  <button type="button" onClick={() => pickStatus(null)} className="btn mx-auto mt-4 justify-center">
+                    Search all clinics
+                  </button>
+                )}
               </li>
             )}
           </ul>
@@ -498,7 +533,9 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
                 type="button"
                 className="btn h-12 flex-1 justify-center"
                 onClick={() => {
-                  pickFilter("all");
+                  const next: Selection = { contact: "all", status: lookup ? null : sel.status };
+                  setSel(next);
+                  rememberPipelineFilter(PIPELINE_EMAIL_TAB_COOKIE, writeSelection(next));
                   setTiers(new Set());
                   setInbox("");
                   setSort("updated");
@@ -514,6 +551,14 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
         }
       >
         <div className="space-y-5 pt-1">
+          <FilterGroup label="Look up" pairs>
+            {LOOKUP_TABS.map(([key, label]) => (
+              <FilterPill key={label} on={sel.status === key} onClick={() => pickStatus(key)}>
+                {label}
+                <span className="num text-xs opacity-70">{statusCount(key)}</span>
+              </FilterPill>
+            ))}
+          </FilterGroup>
           <FilterGroup label="Goes to">
             {CONTACT_TABS.map(([key, label]) => (
               <FilterPill key={key} on={sel.contact === key} onClick={() => pickFilter(key)}>
@@ -676,11 +721,12 @@ className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap roun
 }
 
 // One question in the phone's filter sheet; its answers share the width.
-function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
+// pairs: two to a row, for answers too long to sit four across.
+function FilterGroup({ label, pairs = false, children }: { label: string; pairs?: boolean; children: React.ReactNode }) {
   return (
     <div role="group" aria-label={label}>
       <p className="mb-2 text-[13px] text-muted">{label}</p>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <div className={pairs ? "grid grid-cols-2 gap-2" : "flex flex-wrap gap-2"}>{children}</div>
     </div>
   );
 }
