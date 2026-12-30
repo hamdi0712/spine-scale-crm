@@ -59,9 +59,9 @@ export default async function OnboardingPage({
 
   return (
     <div className="max-w-3xl">
-      <Link
+      <Link data-back
         href={`/clients/${client.id}`}
-        className="text-sm text-accent hover:underline"
+        className="max-md:hidden text-sm text-accent hover:underline"
       >
         ← Client record
       </Link>

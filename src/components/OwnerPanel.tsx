@@ -129,7 +129,7 @@ export default function OwnerPanel(p: OwnerPanelProps) {
           </div>
         </div>
       )}
-      {p.sourceLabel && <p className="text-muted">{p.sourceLabel}</p>}
+      {p.sourceLabel && <p className="text-muted max-md:hidden">{p.sourceLabel}</p>}
       {p.npiNumber ? (
         <p className="text-muted">
           NPI {p.npiNumber}: {p.npiOfficial ?? "no official named"}
@@ -137,9 +137,9 @@ export default function OwnerPanel(p: OwnerPanelProps) {
           {p.npiNotDecisionMaker && <span className="ml-1.5 rounded bg-warn-soft px-1.5 py-0.5 font-medium text-warn">Not a decision-maker</span>}
         </p>
       ) : p.checkedAt ? (
-        <p className="text-muted">No NPI Registry record matched this clinic.</p>
+        <p className="text-muted max-md:hidden">No NPI Registry record matched this clinic.</p>
       ) : null}
-      {p.siteNames.length > 0 && <p className="text-muted">On the site: {p.siteNames.join(", ")}</p>}
+      {p.siteNames.length > 0 && <p className="text-muted max-md:hidden">On the site: {p.siteNames.join(", ")}</p>}
       {p.emailNote && <p className="text-muted">{p.emailNote}</p>}
       {error && <p className="text-bad">{error}</p>}
       <JobProgressFor source="contact-finder" />

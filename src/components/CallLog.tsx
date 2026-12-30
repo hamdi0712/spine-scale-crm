@@ -74,7 +74,7 @@ export default function CallLog({
       <form
         key={calls.length}
         action={addAction}
-        className="grid grid-cols-12 items-end gap-3 border-t border-line/60 p-4"
+        className="m-form-stack grid grid-cols-12 items-end gap-3 border-t border-line/60 p-4"
       >
         <div className="col-span-3">
           <label className="field-label" htmlFor="callScheduledAt">

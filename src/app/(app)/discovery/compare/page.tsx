@@ -92,7 +92,7 @@ export default async function CompareScoringPage() {
   return (
     <div className="max-w-5xl">
       <div>
-        <Link href="/discovery" className="text-sm text-accent hover:underline">
+        <Link data-back href="/discovery" className="max-md:hidden text-sm text-accent hover:underline">
           ← Discovery
         </Link>
         <h1 className="display mt-2 text-[32px] font-semibold">Compare scoring</h1>

@@ -51,7 +51,7 @@ export default function InvoiceLog({
   return (
     <div className="space-y-5">
       <div className="overflow-hidden rounded-[10px] border border-line">
-        <table className="m-cards w-full">
+        <table className="m-cards m-cards-dense w-full">
           <thead>
             <tr>
               <th className="th">Date</th>
@@ -145,7 +145,7 @@ export default function InvoiceLog({
       <form
         key={invoices.length}
         action={add}
-        className="grid grid-cols-12 items-end gap-3"
+        className="m-form-2 grid grid-cols-12 items-end gap-3"
       >
         <div className="col-span-2">
           <label className="field-label" htmlFor="invoiceIssuedOn">

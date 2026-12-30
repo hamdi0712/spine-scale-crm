@@ -6,7 +6,7 @@ export default function NewClientPage() {
   return (
     <div className="max-w-xl">
       <div className="mb-6">
-        <Link href="/clients" className="text-sm text-accent hover:underline">
+        <Link data-back href="/clients" className="max-md:hidden text-sm text-accent hover:underline">
           ← Clients
         </Link>
         <h1 className="display mt-2 text-[32px] font-semibold">New client</h1>

@@ -29,7 +29,7 @@ export default async function NewConceptPage() {
 
   return (
     <div className="max-w-3xl">
-      <Link href="/ad-hub" className="text-sm text-accent hover:underline">
+      <Link data-back href="/ad-hub" className="max-md:hidden text-sm text-accent hover:underline">
         ← Ad Hub
       </Link>
       <h1 className="display mt-2 text-[32px] font-semibold">

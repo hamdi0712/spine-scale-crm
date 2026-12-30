@@ -3,6 +3,7 @@
 // scoreboard and sending rules beside it. Server-rendered; every tick is a form
 // posting toggleDailyOsItem, and each task's "how" is a native <details>.
 
+import MobileFold from "@/components/MobileFold";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import {
@@ -129,7 +130,7 @@ export default function DailyOs({
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-5 gap-2">
+          <div className="mt-5 grid grid-cols-5 gap-2 max-md:mt-4 max-md:gap-1.5">
             {days.map((d) => {
               const on = d.key === day.key;
               const p = progress[d.key] ?? 0;
@@ -138,7 +139,7 @@ export default function DailyOs({
                   key={d.key}
                   href={`/activities?date=${d.key}`}
                   aria-current={on ? "date" : undefined}
-                  className={`rounded-xl border px-3 py-2 transition-[background-color,border-color,box-shadow] ${
+                  className={`rounded-xl border px-3 py-2 max-md:px-2.5 transition-[background-color,border-color,box-shadow] ${
                     on
                       ? "border-accent/35 bg-accent-soft/60 shadow-[0_0_0_3px_rgb(var(--c-accent)/0.08)]"
                       : "border-line/70 bg-wash/40 hover:border-line hover:bg-wash/70"
@@ -148,7 +149,10 @@ export default function DailyOs({
                     <span className={`text-[13px] font-semibold ${on ? "text-accent" : "text-ink"}`}>{d.label}</span>
                     {d.isToday && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-label="today" />}
                   </div>
-                  <div className="num text-[11px] text-muted">{d.date.replace(/,\s*\d{4}$/, "")}</div>
+                  <div className="num text-[11px] text-muted">{/* A phone's column has room for the day alone. */}
+                    <span className="max-md:hidden">{d.date.replace(/,\s*\d{4}$/, "")}</span>
+                    <span className="md:hidden">{/(\d+),/.exec(d.date)?.[1] ?? d.date}</span>
+                  </div>
                   <div className="mt-2 h-1 overflow-hidden rounded-full bg-line/70">
                     <div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(p * 100)}%` }} />
                   </div>
@@ -174,7 +178,11 @@ export default function DailyOs({
         ))}
       </div>
 
-      <aside className="space-y-4 lg:col-span-4">
+      {/* What does not change from one day to the next: beside the day on a
+          desktop, one row under it on a phone. */}
+      <aside className="lg:col-span-4">
+        <MobileFold title="Targets and sending rules">
+        <div className="space-y-4">
         <section className="card p-5">
           <CardHead c="var(--c-warn)" title="Weekly scoreboard" sub="What a good week looks like">
             <IconTrophy size={16} stroke={1.75} aria-hidden />
@@ -227,6 +235,8 @@ export default function DailyOs({
             <span className="mt-0.5 block text-xs leading-relaxed text-muted">{OS_AFTER_CLIENT}</span>
           </span>
         </section>
+        </div>
+        </MobileFold>
       </aside>
     </div>
   );
@@ -241,7 +251,7 @@ function Block({ block, day, checked }: { block: OsBlock; day: OsDay; checked: S
 
   return (
     <section
-      className="card p-5"
+      className="card p-5 max-md:!px-3.5"
       style={complete ? { borderColor: `rgb(${c} / 0.35)` } : undefined}
     >
       <div className="flex items-center justify-between gap-3">
@@ -334,7 +344,7 @@ function Block({ block, day, checked }: { block: OsBlock; day: OsDay; checked: S
               ) : (
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   {row}
-                  <span className="w-[15px] shrink-0" aria-hidden />
+                  <span className="w-[15px] shrink-0 max-md:hidden" aria-hidden />
                 </div>
               )}
             </li>

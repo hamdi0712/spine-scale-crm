@@ -6,7 +6,7 @@ export default function NewLeadPage() {
   return (
     <div className="max-w-xl">
       <div className="mb-6">
-        <Link href="/pipeline" className="text-sm text-accent hover:underline">
+        <Link data-back href="/pipeline" className="max-md:hidden text-sm text-accent hover:underline">
           ← Pipeline
         </Link>
         <h1 className="display mt-2 text-[32px] font-semibold">New lead</h1>

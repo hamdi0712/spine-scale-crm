@@ -2262,3 +2262,201 @@ html[data-mode="pro"] :is(.helper-text, .guided-only):first-child + * {
   /* Client health empty state sits lower in its card */
   .dash-compact .px-2.py-3.text-center { padding-top: 14px !important; }
 }
+
+/* ─── The phone, second pass ──────────────────────────────────────────────
+   Less on screen at once. Everything here is behind max-width: 767px; nothing
+   in it reaches a tablet or a desktop. */
+:root {
+  /* The top bar's own height, where it takes one. */
+  --m-top: 0px;
+}
+.m-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid rgb(var(--c-line) / 0.6);
+  background: rgb(var(--c-bg) / 0.9);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  transition: background-color var(--motion) var(--motion-ease), border-color var(--motion) var(--motion-ease);
+}
+/* Clear: the page's heading is where the bar is, and the bar only holds ⋯. */
+.m-topbar[data-clear] {
+  border-color: transparent;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+.m-topbar[data-clear] :is(a, button) {
+  pointer-events: auto;
+}
+
+@media (max-width: 767px) {
+  .m-page-top {
+    padding-top: 12px;
+  }
+  /* The heading rises into the clear bar's row. Not while a job's pill is in
+     the bar, which needs the room the heading would take. */
+  .m-topbar-merge:not(:has(.job-pill)) + main {
+    margin-top: -49px;
+  }
+  .m-topbar-merge + main .m-page-top {
+    padding-top: 2px;
+  }
+  .m-topbar-merge + main h1.display {
+    padding-block: 7px;
+  }
+
+  /* The sentence under a page's heading says what the page is for. That is
+     worth a line on a desktop and is the first thing to go on a phone, in
+     either display mode; every other explanation still follows the mode. */
+  main :is(:has(> h1), :has(> div > h1)) > p.helper-text {
+    display: none !important;
+  }
+  /* Sections sit closer: 32px between them is a desktop's rhythm. */
+  main .mt-8 {
+    margin-top: 20px;
+  }
+
+  main h2.display.text-xl {
+    font-size: 17px;
+    line-height: 24px;
+  }
+  main .mb-4:has(> h2.display:only-child),
+  main h2.display.mb-4 {
+    margin-bottom: 10px;
+  }
+
+  /* One folded section (MobileFold). */
+  .m-fold-row {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    border: 1px solid rgb(var(--c-line));
+    border-radius: 14px;
+    background: rgb(var(--c-surface));
+  }
+  .m-fold-row:active {
+    background: rgb(var(--c-wash));
+  }
+
+  /* A card that is only its contents: no box, no padding. */
+  .m-bare.card {
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* The one thing to do on this page, kept under the thumb: a row of buttons
+     riding above the tab bar, the main one taking the room. */
+  .m-dock {
+    position: fixed;
+    inset-inline: 0;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    z-index: 30;
+    margin: 0 !important;
+    padding: 10px 16px;
+    border-top: 1px solid rgb(var(--c-line) / 0.7);
+    background: rgb(var(--c-panel) / 0.94);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    backdrop-filter: blur(16px) saturate(1.5);
+  }
+  .m-dock .btn-primary {
+    flex: 1 1 0%;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .m-dock-end .btn-primary {
+    order: 2;
+  }
+  html[data-keyboard] .m-dock {
+    display: none;
+  }
+  main:has(.m-dock) > div {
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 92px);
+  }
+
+  /* A text box as tall as what is in it, so an email reads whole instead of
+     scrolling inside itself. */
+  .m-autosize {
+    field-sizing: content;
+    resize: none;
+  }
+
+  /* Short fields two to a row; the last thing in the form, its button, and
+     anything asked to, on a row of its own. */
+  .m-form-2 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 14px 12px !important;
+  }
+  .m-form-2 > * {
+    grid-column: auto / span 1 !important;
+    min-width: 0;
+  }
+  form.m-form-2 > :nth-last-child(-n + 2) {
+    grid-column: 1 / -1 !important;
+  }
+
+  /* A row of readings as a small grid, three across with the name over the
+     figure, where one to a line would be half a screen for a single week. */
+  .m-cards-dense tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 14px 16px;
+  }
+  .m-cards-dense td {
+    display: block;
+    padding: 0 !important;
+    font-size: 14px;
+    text-align: left;
+  }
+  .m-cards-dense td[data-label]::before {
+    display: block;
+    margin-bottom: 1px;
+    font-weight: 400;
+  }
+  .m-cards-dense td:is([data-m="primary"], [data-label="Notes"], [data-label="Memo"], [colspan]) {
+    grid-column: 1 / -1;
+    max-width: none;
+    padding-bottom: 0 !important;
+  }
+  /* A row's own × sits in its corner rather than on a line of its own. */
+  .m-cards-dense tr {
+    position: relative;
+  }
+  .m-cards-dense td:last-child:not([data-label]):not([data-m]):not([colspan]) {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+  }
+  .m-cards-dense td[data-label="Notes"]:empty {
+    display: none;
+  }
+}
+
+/* PhoneLimit: a list past its first pages is not drawn. */
+@media (max-width: 767px) {
+  .m-limit[data-pages="1"] > :first-child > :nth-child(n + 26),
+  .m-limit[data-pages="2"] > :first-child > :nth-child(n + 51),
+  .m-limit[data-pages="3"] > :first-child > :nth-child(n + 76),
+  .m-limit[data-pages="4"] > :first-child > :nth-child(n + 101),
+  .m-limit[data-pages="5"] > :first-child > :nth-child(n + 126),
+  .m-limit[data-pages="6"] > :first-child > :nth-child(n + 151),
+  .m-limit[data-pages="7"] > :first-child > :nth-child(n + 176),
+  .m-limit[data-pages="8"] > :first-child > :nth-child(n + 201),
+  .m-limit[data-pages="9"] > :first-child > :nth-child(n + 226),
+  .m-limit[data-pages="10"] > :first-child > :nth-child(n + 251),
+  .m-limit[data-pages="11"] > :first-child > :nth-child(n + 276),
+  .m-limit[data-pages="12"] > :first-child > :nth-child(n + 301) {
+    display: none;
+  }
+}

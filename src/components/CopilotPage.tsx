@@ -337,7 +337,7 @@ export default function CopilotPage({
       className={
         compact
           ? "flex min-h-0 flex-1 flex-col"
-          : "flex h-[calc(100dvh-5rem)] flex-col max-md:-mb-4 max-md:h-[calc(var(--vvh,100dvh)-72px-var(--tabbar-h)-env(safe-area-inset-top)-env(safe-area-inset-bottom))]"
+          : "flex h-[calc(100dvh-5rem)] flex-col max-md:-mb-4 max-md:h-[calc(var(--vvh,100dvh)-var(--m-top)-10px-var(--tabbar-h)-env(safe-area-inset-top)-env(safe-area-inset-bottom))]"
       }
     >
       <header className="flex items-center gap-3 border-b border-line/70 pb-4">

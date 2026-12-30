@@ -134,6 +134,10 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
   const dirty = subject !== (p.subject ?? "") || body !== (p.body ?? "");
   const closed = p.status === "stopped" || p.status === "replied";
   const [showEarly, setShowEarly] = useState(false);
+  // On a phone an approved email reads as the email: the pieces it was built
+  // from (short name, opener, template) wait behind one press.
+  const [parts, setParts] = useState(false);
+  const tucked = p.approved && !dirty && !parts ? "max-md:hidden" : "";
 
   // The inbox Approve just gave, shown at once rather than waiting on the
   // refresh. The page's own value wins as soon as it has one; any other
@@ -176,10 +180,10 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
     <div className="space-y-5">
       {p.starters.length > 0 && !sentAny && <StarterCopyBanner remaining={p.starters} />}
 
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className={`flex flex-wrap items-center gap-2.5 ${statusInTitle && p.toSend && !sentAny ? "max-md:hidden" : ""}`}>
         {!statusInTitle && <EmailStatusBadge status={p.status} />}
-        <span className="text-sm text-muted">{EMAIL_LEAD_NEXT[p.status]}</span>
-        <span className="num ml-auto text-xs text-muted">{p.sequence}</span>
+        <span className={`text-sm text-muted ${p.toSend || sentAny ? "max-md:hidden" : ""}`}>{EMAIL_LEAD_NEXT[p.status]}</span>
+        <span className={`num ml-auto text-xs text-muted max-md:ml-0 max-md:text-[13px] ${sentAny ? "" : "max-md:hidden"}`}>{p.sequence}</span>
       </div>
 
       {p.suppressed && (
@@ -195,10 +199,10 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
       {/* Who it goes to: the address, and whether the contact agrees with
           the scorecard. */}
       {/* The addresses as an email's own header: who it goes to and from. */}
-      <div className="flex gap-3 rounded-xl border border-line bg-wash/50 p-4 text-sm">
+      <div className="flex gap-3 rounded-xl border border-line bg-wash/50 p-4 text-sm max-md:border-0 max-md:bg-transparent max-md:p-0">
         {/* The blank profile picture a social account has before a photo is
             added: a grey disc, and the head and shoulders cut by its edge. */}
-        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#C9CCD1] dark:bg-[#3A3B3C]" aria-hidden>
+        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#C9CCD1] max-md:hidden dark:bg-[#3A3B3C]" aria-hidden>
           <svg viewBox="0 0 40 40" className="h-10 w-10 text-white dark:text-[#8A8D91]">
             <circle cx="20" cy="15" r="7.5" fill="currentColor" />
             <path d="M3 44c0-10 7.6-16.5 17-16.5S37 34 37 44z" fill="currentColor" />
@@ -333,8 +337,8 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
       )}
 
       {!sentAny && !closed && (
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="block">
+        <div className={`flex flex-wrap items-end gap-2 ${tucked}`}>
+          <label className="block max-md:w-full">
             <span className="field-label">
               Short clinic name{" "}
               {p.shortClinic.flagged && <span className="text-warn">· may not read as the clinic — edit it</span>}
@@ -378,7 +382,7 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
             </button>
           ) : (
             <>
-              <div className="rounded-[10px] bg-wash/70 px-4 py-3">
+              <div className={`rounded-[10px] bg-wash/70 px-4 py-3 ${tucked}`}>
                 <p className="text-xs font-medium text-muted">
                   Opener · {angle ? `Angle: ${OPENER_ANGLE_LABELS[angle]}` : (MECHANISM_LABELS[p.openerMechanism ?? ""] ?? "Drafted")}
                 </p>
@@ -396,7 +400,7 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
                 )}
               </div>
 
-              <div className="segment" role="group" aria-label="Email version">
+              <div className={`segment ${tucked}`} role="group" aria-label="Email version">
                 {EMAIL_VERSIONS.map((v) => (
                   <button
                     key={v}
@@ -429,10 +433,10 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
               </label>
               <label className="block">
                 <span className="field-label">Email</span>
-                <textarea className="field !min-h-[200px] font-[inherit] text-sm" rows={Math.max(8, body.split("\n").length + 3)} value={body} onChange={(e) => setBody(e.target.value)} />
+                <textarea className="field m-autosize !min-h-[200px] font-[inherit] text-sm" rows={Math.max(8, body.split("\n").length + 3)} value={body} onChange={(e) => setBody(e.target.value)} />
               </label>
               {body.includes("{sender}") && (
-                <p className="text-xs text-muted">
+                <p className="text-xs text-muted max-md:hidden">
                   {"{sender}"} is signed when it is sent, with the sending inbox&apos;s name.
                 </p>
               )}
@@ -450,14 +454,15 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={`flex flex-wrap items-center gap-2 ${dirty || !p.approved ? "m-dock m-dock-end" : ""}`}>
+                {error && (dirty || !p.approved) && <p className="order-first w-full text-xs text-bad md:hidden">{error}</p>}
                 {dirty ? (
                   <button type="button" disabled={pending} className="btn-primary disabled:opacity-50" onClick={() => run(() => saveEmailDraft(p.leadId, { subject, body }))}>
                     Save edits
                   </button>
                 ) : p.approved ? (
                   <>
-                    <span className="text-sm font-medium text-ok">Approved</span>
+                    <span className="text-sm font-medium text-ok max-md:hidden">Approved</span>
                     <button type="button" disabled={pending} className="btn" onClick={() => run(() => unapproveEmail(p.leadId))}>
                       Unapprove
                     </button>
@@ -485,6 +490,11 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
                 >
                   {pending ? "Working…" : "Regenerate"}
                 </button>
+                {p.approved && !dirty && (
+                  <button type="button" className="btn md:hidden" aria-expanded={parts} onClick={() => setParts((o) => !o)}>
+                    {parts ? "Less" : "Opener"}
+                  </button>
+                )}
               </div>
             </>
           )}
@@ -493,16 +503,16 @@ export default function EmailPanel({ statusInTitle = false, ...p }: EmailPanelPr
 
       {/* What to send now: Email 1 once Ready, or the follow-up that is due. */}
       {p.toSend && (
-        <div className="rounded-[10px] border border-accent/30 bg-accent/5 px-4 py-3">
-          <p className="text-sm font-medium">{p.toSend.label} is ready to send</p>
+        <div className={`rounded-[10px] border border-accent/30 bg-accent/5 px-4 py-3 ${p.toSend.step > 0 ? "" : "max-md:!mt-0 max-md:border-0 max-md:bg-transparent max-md:p-0"}`}>
+          <p className={`text-sm font-medium ${p.toSend.step > 0 ? "" : "max-md:hidden"}`}>{p.toSend.label} is ready to send</p>
           {p.toSend.step > 0 && (
             <div className="mt-2 rounded-lg bg-surface px-3 py-2 text-xs leading-relaxed">
               <p className="font-medium">{p.toSend.subject}</p>
               <p className="mt-1 whitespace-pre-wrap text-muted">{p.toSend.body}</p>
             </div>
           )}
-          <div className="mt-2.5">
-            <EmailSendButtons leadId={p.leadId} toSend={p.toSend} inboxSentToday={p.inboxSentToday} inboxLimit={p.inboxLimit} inboxRiskySentToday={p.inboxRiskySentToday} riskyLimit={p.riskyLimit} />
+          <div className={`mt-2.5 ${dirty ? "max-md:hidden" : ""}`}>
+            <EmailSendButtons dock leadId={p.leadId} toSend={p.toSend} inboxSentToday={p.inboxSentToday} inboxLimit={p.inboxLimit} inboxRiskySentToday={p.inboxRiskySentToday} riskyLimit={p.riskyLimit} />
           </div>
         </div>
       )}

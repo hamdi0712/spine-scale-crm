@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import { MobileTabBar, MobileTopBar } from "@/components/MobileNav";
 import useMediaQuery from "@/components/useMediaQuery";
 import { JobsProvider } from "@/components/JobProgress";
+import { applyTheme, readStoredChoice, resolveTheme } from "@/lib/theme";
+import { applyMode, readStoredMode } from "@/lib/displayMode";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
 
 // Three shells for three widths, and the desktop one is the app as it always
@@ -30,6 +32,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // column lets go of its cap and runs edge to edge with a 32px gutter.
   // Every other page, and these below that width, keep the centred column.
   const pathname = usePathname();
+  // The theme and the display mode live on <html>, put there before React
+  // runs. A page that redirects while it is loading (/settings, to its first
+  // section) has React draw the document again, which takes both off — a dark
+  // app turned white. So they are put back on every page change.
+  useEffect(() => {
+    applyTheme(resolveTheme(readStoredChoice()));
+    applyMode(readStoredMode());
+  }, [pathname]);
   const wide = WIDE_PAGES.includes(pathname) || /^\/pipeline\/(?!new$)[^/]+$/.test(pathname);
   // Every other page gets the same big-monitor scale by rule (.wide-compact
   // in globals.css), edge to edge like the pages above.
@@ -46,7 +56,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <main
         className={`min-h-dvh transition-[margin] ${wide && pathname.startsWith("/pipeline") ? "pipeline-scope" : ""} max-md:ml-0 md:max-lg:ml-16 ${collapsed ? "ml-16" : "ml-56"}`}
       >
-        <div className={`mx-auto max-w-6xl px-10 py-10 wide:max-w-none wide:px-8 wide:py-6 ${compact ? "wide-compact" : ""} max-md:px-4 max-md:pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)] max-md:pt-4 md:max-lg:px-6 md:max-lg:py-8`}>
+        <div className={`mx-auto max-w-6xl px-10 py-10 wide:max-w-none wide:px-8 wide:py-6 ${compact ? "wide-compact" : ""} max-md:px-4 max-md:pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)] m-page-top md:max-lg:px-6 md:max-lg:py-8`}>
           {children}
         </div>
       </main>

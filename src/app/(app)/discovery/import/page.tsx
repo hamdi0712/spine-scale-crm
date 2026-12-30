@@ -18,9 +18,9 @@ export default async function ImportCandidatesPage() {
     <div className="max-w-4xl">
       <div className="mb-6 flex items-end justify-between gap-4 max-md:flex-col max-md:items-stretch max-md:gap-4">
         <div>
-          <Link
+          <Link data-back
             href="/discovery"
-            className="text-sm text-accent hover:underline"
+            className="max-md:hidden text-sm text-accent hover:underline"
           >
             ← Discovery
           </Link>

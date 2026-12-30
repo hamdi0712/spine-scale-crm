@@ -112,7 +112,7 @@ export default async function PipelinePage({
 
   return (
     <div className="wide-format">
-      <div className="flex items-end justify-between max-md:flex-col max-md:items-stretch max-md:gap-4">
+      <div className="flex items-end justify-between md:max-lg:flex-wrap md:max-lg:gap-y-3 max-md:flex-col max-md:items-stretch max-md:gap-4">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="display text-[32px] font-semibold">Pipeline</h1>
@@ -201,7 +201,7 @@ export default async function PipelinePage({
         </div>
       )}
 
-      <div className="mt-8 wide:mt-4">
+      <div className="mt-8 max-md:mt-4 wide:mt-4">
         {view === "board" ? (
           <KanbanBoard leads={serialized} />
         ) : view === "untagged" ? (
@@ -245,16 +245,36 @@ async function EmailPipeline({ tab }: { tab?: string }) {
             <Link href="/outreach" className="underline">Needs you</Link>
           </p>
         </div>
-        <div className="flex items-center gap-2 max-md:[&>*]:flex-1 wide:[&_.btn-primary]:!h-8 wide:[&_.btn-primary]:!px-3.5 wide:[&_.btn-primary]:!text-[13px] wide:[&_.btn]:!h-8 wide:[&_.btn]:!px-3 wide:[&_.btn]:!text-[13px]">
+        {/* On a phone these go behind the top bar's ⋯: the list is what the
+            page is opened for. Needs you is linked from the line above on a
+            desktop, so it is in the menu only where that line is not. */}
+        <PageActions className="flex items-center gap-2 wide:[&_.btn-primary]:!h-8 wide:[&_.btn-primary]:!px-3.5 wide:[&_.btn-primary]:!text-[13px] wide:[&_.btn]:!h-8 wide:[&_.btn]:!px-3 wide:[&_.btn]:!text-[13px]">
           <Link href="/discovery/import/clinic" className="btn-primary justify-center">
             Find clinics
           </Link>
-        </div>
+          <Link href="/outreach?channel=email" className="btn md:hidden">
+            Needs you
+          </Link>
+          <Link href="/pipeline/new" className="btn md:hidden">
+            New lead
+          </Link>
+        </PageActions>
       </div>
+
+      {/* A phone's version of the cards below: each inbox against its limit in
+          one slim strip. Ready and Due today are the list's own chips, a
+          line further down. */}
+      {counters.length > 0 && (
+        <div className="card mt-3 grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-x-5 gap-y-3 px-4 py-3 md:hidden">
+          {counters.map((c) => (
+            <InboxMeter key={c.id} label={c.short} used={c.sent} limit={c.limit} />
+          ))}
+        </div>
+      )}
 
       {/* Today at a glance: what can go now, what is due, and each inbox and
           the check budget against their limits. */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] wide:mt-4 wide:gap-2.5">
+      <div className={`mt-6 grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] wide:mt-4 wide:gap-2.5 ${counters.length > 0 ? "max-md:hidden" : ""}`}>
         <StatCard label="Ready to send" value={String(ready)} tone={ready > 0 ? "text-teal" : "text-ink"} />
         <StatCard label="Follow-ups due today" value={String(due)} tone={due > 0 ? "text-warn" : "text-ink"} />
         {counters.length === 0 ? (
@@ -287,7 +307,7 @@ async function EmailPipeline({ tab }: { tab?: string }) {
       {starters.length > 0 && <StarterCopyBanner remaining={starters} className="mt-6" />}
       <JobProgressFor source="contact-finder" className="mt-6" />
 
-      <div className="mt-8 wide:mt-4">
+      <div className="mt-8 max-md:mt-4 wide:mt-4">
         {rows.length === 0 ? (
           <div className="card px-6 py-12 text-center">
             <p className="text-sm font-medium text-ink">No email leads yet</p>
@@ -329,6 +349,27 @@ function StatCard({ label, value, tone }: { label: string; value: string; tone: 
     <div className="card flex flex-col gap-1 px-4 py-3.5 wide:gap-0.5 wide:py-2.5">
       <span className="text-sm text-muted wide:text-xs">{label}</span>
       <span className={`num text-2xl font-semibold wide:text-xl ${tone}`}>{value}</span>
+    </div>
+  );
+}
+
+// One inbox in the phone's strip: its name, what it has sent today, and a
+// thin bar. The dot of colour is the bar's: blue until the limit, red past it.
+function InboxMeter({ label, used, limit }: { label: string; used: number; limit: number }) {
+  const over = used > limit;
+  const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-[13px] text-muted">{label}</span>
+        <span className={`num text-[15px] font-semibold ${over ? "text-bad" : "text-ink"}`}>
+          {used}
+          <span className="text-[13px] font-normal text-muted">/{limit}</span>
+        </span>
+      </div>
+      <div className="mt-1.5 h-1 rounded-[2px] bg-line/70" aria-hidden>
+        <div className={`h-1 rounded-[2px] ${over ? "bg-bad" : "bg-accent"}`} style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }

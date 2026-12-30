@@ -28,6 +28,7 @@ import {
   writeSelection,
 } from "@/lib/emailFilters";
 import type { MatchTag } from "@/lib/duplicates";
+import PhoneLimit from "@/components/PhoneLimit";
 import ContactFormButtons from "@/components/ContactFormButtons";
 import { PIPELINE_EMAIL_TAB_COOKIE, recalledPipelineFilter, rememberPipelineFilter } from "@/lib/emailChannel";
 
@@ -267,11 +268,11 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
         </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 md:mb-0 md:border-b md:border-line/60 md:px-4 md:py-3 wide:hidden">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 max-md:flex-col-reverse max-md:items-stretch max-md:gap-2.5 md:mb-0 md:border-b md:border-line/60 md:px-4 md:py-3 wide:hidden">
         <div className="m-pill-row flex flex-wrap items-center gap-1" role="group" aria-label="Filter">
           {tabGroups.map((group, gi) => (
             <Fragment key={gi}>
-              {gi > 0 && <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden />}
+              {gi > 0 && <span className="mx-1 h-5 w-px shrink-0 bg-line max-md:order-2" aria-hidden />}
               {group.map((tab) => {
                 const on = isOn(tab.key);
                 return (
@@ -280,7 +281,9 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
                     type="button"
                     onClick={() => pickFilter(tab.key)}
                     aria-pressed={on}
-                    className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                    // On a phone: All, then the status chips (the day's
+                    // work), then who it goes to; an empty one is left off.
+                    className={`inline-flex h-9 shrink-0 ${tab.key === "all" ? "" : gi === 0 ? "max-md:order-3" : "max-md:order-1"} ${tab.count === 0 && !on && tab.key !== "all" ? "max-md:hidden" : ""} items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                       on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-wash hover:text-ink"
                     }`}
                   >
@@ -301,6 +304,7 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search clinics"
+            enterKeyHint="search"
             className="field h-9 w-full pl-9 text-sm"
           />
         </label>
@@ -377,41 +381,59 @@ export default function EmailLeadTable({ rows, initialTab }: { rows: EmailLeadRo
         )}
       </ul>
 
-      {/* A phone gets a card per clinic: who, the address, the status and the
-          next move. Tier and sequence are on the desktop table and the lead. */}
-      <ul className="space-y-2.5 md:hidden">
-        {shown.map((row) => (
-          <li key={row.id}>
-            <Link href={`/pipeline/${row.id}`} className="card card-interactive block p-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <span className="min-w-0 text-[15px] font-medium leading-snug text-ink">
-                  {row.clinicName}
-                  {tagLost && isLost(row.stage) && <LostTag />}
-                  <DuplicateTag also={row.duplicates} />
-                </span>
-                <EmailStatusBadge status={row.status} />
-              </div>
-              <p className={`mt-1 truncate text-sm ${row.email ? "text-ink/80" : "text-muted"}`}>
-                {row.form ? (row.form.lastSentLabel ?? "Contact form — open the lead to send it") : (row.email ?? "No email yet")}
-                {row.riskyAccepted && <> <RiskyTag /></>}
-              </p>
-              <p className="mt-2 text-xs font-medium text-accent">
-                {row.followUpDueToday ? "Send the follow-up" : EMAIL_LEAD_NEXT[row.status]} →
-              </p>
-            </Link>
-            {row.toSend && (
-              <div className="mt-2 px-1">
-                <EmailSendButtons leadId={row.id} toSend={row.toSend} inboxSentToday={row.inboxSentToday} inboxLimit={row.inboxLimit} inboxRiskySentToday={row.inboxRiskySentToday} riskyLimit={row.riskyLimit} compact />
-              </div>
+      {/* A phone gets one list, two lines to a clinic: who and where it
+          stands, then the address and the inbox it goes from. The whole row
+          opens the lead, where the send buttons are docked under the thumb;
+          on the row they would be three more things to press thirty times
+          over, one of which marks an email sent. */}
+      <div className="md:hidden">
+        <PhoneLimit count={shown.length} resetKey={`${writeSelection(sel)}|${q}`}>
+          <ul className="card divide-y divide-line/60 overflow-hidden">
+            {shown.map((row) => (
+              <li key={row.id}>
+                <Link href={`/pipeline/${row.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-wash/70">
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-2">
+                      {row.icpTier && row.icpTier in TIER_DOT && (
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${TIER_DOT[row.icpTier as "A" | "B" | "C"]}`}
+                          aria-label={`${row.icpTier}-tier`}
+                        />
+                      )}
+                      <span className="truncate text-[15px] font-medium leading-snug text-ink">{row.clinicName}</span>
+                      {tagLost && isLost(row.stage) && <LostTag />}
+                    </span>
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
+                      <span className="truncate">
+                        {row.form ? (row.form.lastSentLabel ?? "Contact form") : (row.email ?? "No email yet")}
+                      </span>
+                      {row.riskyAccepted && <RiskyTag />}
+                      <DuplicateTag also={row.duplicates} />
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    {row.sendBlocked && !row.toSend ? (
+                      <span className="text-[13px] font-medium text-bad">Can&apos;t send</span>
+                    ) : row.toSend ? (
+                      <>
+                        <span className="block text-[13px] font-medium text-accent">{row.toSend.label}</span>
+                        <span className="mt-0.5 block text-xs text-muted">{inboxShort(row.toSend.from)}</span>
+                      </>
+                    ) : (
+                      <EmailStatusBadge status={row.status} />
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+            {shown.length === 0 && (
+              <li className="px-4 py-10 text-center text-sm text-muted">
+                {q ? "No clinic matches that search." : "Nothing here right now."}
+              </li>
             )}
-          </li>
-        ))}
-        {shown.length === 0 && (
-          <li className="card px-4 py-6 text-center text-sm text-muted">
-            {q ? "No clinic matches that search." : "Nothing here right now."}
-          </li>
-        )}
-      </ul>
+          </ul>
+        </PhoneLimit>
+      </div>
 
       <div className={`overflow-x-auto max-md:hidden wide:card ${cards ? "wide:hidden" : ""}`}>
         {/* On the big monitor the rows are drawn at the toolbar's scale. */}

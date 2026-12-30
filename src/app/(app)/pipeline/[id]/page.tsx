@@ -60,6 +60,7 @@ import {
   IconClockHour4,
   IconMail,
   IconMapPin,
+  IconPhone,
   IconSend,
   IconSpeakerphone,
   IconStarFilled,
@@ -85,6 +86,7 @@ import { OPEN_TASK_STATUSES } from "@/lib/tasks";
 import { moveTaskStatus } from "@/lib/actions/tasks";
 import StageSelect from "@/components/StageSelect";
 import DetailsCard from "@/components/DetailsCard";
+import MobileFold from "@/components/MobileFold";
 import DropdownMenu from "@/components/DropdownMenu";
 import { MENU_ROW, MENU_ROW_DANGER } from "@/lib/menuItem";
 import IcpScorecardV2 from "@/components/IcpScorecardV2";
@@ -238,14 +240,14 @@ export default async function LeadDetailPage({
       )}
       {/* Back to this lead's own channel; the filter last picked there is
           restored from its cookie (src/lib/emailChannel.ts). */}
-      <Link href={`/pipeline?channel=${lead.channel === "email" ? "email" : "linkedin"}`} className="text-sm text-muted hover:text-ink">
+      <Link data-back href={`/pipeline?channel=${lead.channel === "email" ? "email" : "linkedin"}`} className="max-md:hidden text-sm text-muted hover:text-ink">
         ← Pipeline{lead.channel === "email" ? " · Email" : ""}
       </Link>
 
       {/* The header: the tier and the clinic, who and where on one quiet
           line, the controls top-right; the status and the enrichment's
           readings along a strip at the foot. */}
-      <div className="card card-sheen relative z-10 mt-3 overflow-visible">
+      <div className="card card-sheen relative z-10 mt-3 overflow-visible max-md:mt-0">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 p-6 max-md:p-4 lg:flex-nowrap wide:px-5 wide:py-4">
           <div className="flex min-w-0 flex-1 items-center gap-4 max-md:basis-full max-md:items-start">
             <TierTile tier={leadTier(lead)} />
@@ -403,7 +405,7 @@ export default async function LeadDetailPage({
             </span>
           )}
           {lead.enrichedAt && (
-            <span className="flex items-center gap-1.5" title={fmtDateTime(lead.enrichedAt)}>
+            <span className="flex items-center gap-1.5 max-md:hidden" title={fmtDateTime(lead.enrichedAt)}>
               <IconRefresh size={15} stroke={2} aria-hidden className="text-muted" />
               <span className="text-muted">Enriched</span>
               <span className="num font-semibold text-ink">{fmtRelative(lead.enrichedAt)}</span>
@@ -412,10 +414,14 @@ export default async function LeadDetailPage({
         </div>
       </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] wide:mt-4 wide:gap-4 wide:grid-cols-[minmax(0,1fr)_380px]">
+      {/* On a phone the two columns let go of their children, which are then
+          put in the order the work goes: how to reach them, what is next, the
+          message, and the rest folded underneath. */}
+      <div className="mt-6 grid items-start gap-6 max-md:mt-3 max-md:grid-cols-1 max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_340px] wide:mt-4 wide:gap-4 wide:grid-cols-[minmax(0,1fr)_380px]">
         {/* ─── The main column: reach out, the message, the details ────── */}
-        <div className="min-w-0 space-y-6 wide:space-y-4">
-          <section aria-labelledby="reach-out" className="card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px]">
+        <div className="min-w-0 space-y-6 max-md:contents max-md:space-y-0 wide:space-y-4">
+          <section aria-labelledby="reach-out" className="m-bare card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px]">
+            <div className="max-md:hidden">
             <SectionTitle
               id="reach-out"
               tone="blue"
@@ -430,7 +436,15 @@ export default async function LeadDetailPage({
             >
               Reach out
             </SectionTitle>
-            <div className="flex flex-wrap items-center gap-2">
+            </div>
+            <div className="m-pill-row flex flex-wrap items-center gap-2 max-md:!mt-0">
+              {/* The one thing a phone does that a laptop does not. */}
+              {lead.phone && (
+                <a href={`tel:${lead.phone.replace(/[^+\d]/g, "")}`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-wash px-3 text-sm font-medium text-ink md:hidden">
+                  <IconPhone size={16} stroke={1.75} aria-hidden className="text-muted" />
+                  Call
+                </a>
+              )}
               {lead.websiteUrl && (
                 <a href={lead.websiteUrl} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-wash px-3 text-sm font-medium text-ink transition-colors hover:bg-line/60">
                   <IconWorld size={16} stroke={1.75} aria-hidden className="text-muted" />
@@ -507,7 +521,7 @@ export default async function LeadDetailPage({
               channel, the five-message sequence on LinkedIn. Outside the
               details form on purpose — every control in it acts on its own. */}
           {emailProps ? (
-            <section aria-labelledby="the-message" className="card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px]">
+            <section aria-labelledby="the-message" className="max-md:order-3 card card-sheen space-y-4 p-6 max-md:p-4 wide:space-y-3 wide:p-4 wide:text-[13px]">
               <SectionTitle
                 id="the-message"
                 tone="blue"
@@ -515,11 +529,17 @@ export default async function LeadDetailPage({
               >
                 The message
               </SectionTitle>
-              {ownerProps && <OwnerPanel {...ownerProps} />}
+              {/* Approved, the owner is settled: on a phone the finding of it
+                  is left to a desktop. */}
+              {ownerProps && (
+                <div className={emailProps.approved || emailProps.sends.length > 0 ? "max-md:hidden" : ""}>
+                  <OwnerPanel {...ownerProps} />
+                </div>
+              )}
               <EmailPanel {...emailProps} statusInTitle />
             </section>
           ) : (
-            <section aria-labelledby="the-message" className="space-y-4">
+            <section aria-labelledby="the-message" className="space-y-4 max-md:order-3">
             {lead.suppressedAt && (
               // On the suppression list: drafting and marking sent are refused
               // on the server too.
@@ -557,6 +577,7 @@ export default async function LeadDetailPage({
             </section>
           )}
 
+          <MobileFold title="Details" className="max-md:order-5">
           <DetailsCard
             summary={
               <>
@@ -879,12 +900,13 @@ export default async function LeadDetailPage({
             </div>
           </form>
           </DetailsCard>
+          </MobileFold>
         </div>
 
         {/* ─── The side column: next step, score, activity ─────────────── */}
-        <aside className="min-w-0 space-y-6 wide:space-y-4">
+        <aside className="min-w-0 space-y-6 max-md:contents max-md:space-y-0 wide:space-y-4">
           {nextTask && (
-            <section aria-labelledby="next-step" className="rounded-2xl bg-hero p-6 text-white shadow-card">
+            <section aria-labelledby="next-step" className="rounded-2xl bg-hero p-6 max-md:order-2 max-md:p-4 text-white shadow-card">
               <p className="text-xs font-semibold uppercase tracking-wider text-hero-ink">Next step</p>
               <h2 id="next-step" className="mt-2 text-lg font-semibold leading-snug">
                 {nextTask.title}
@@ -907,6 +929,7 @@ export default async function LeadDetailPage({
             </section>
           )}
 
+          <MobileFold title="ICP score" hint={scoreNow ? `${scoreNow.total}/${scoreNow.max}` : "Not scored"} className="max-md:order-6">
           <ScoreRingCard
             total={scoreNow?.total ?? null}
             max={scoreNow?.max ?? V2_MAX_SCORE}
@@ -921,7 +944,9 @@ export default async function LeadDetailPage({
             }
             tip={storedV2 ? scoreTip(storedV2.fitTotal, FIT_MAX, storedV2.signalsTotal, SIGNALS_MAX) : null}
           />
+          </MobileFold>
 
+          <MobileFold title="Notes and activity" hint={timeline.length || null} className="max-md:order-4">
           <section aria-labelledby="activity" className="card card-sheen space-y-4 p-5 wide:space-y-3 wide:p-4 wide:text-[13px]">
             <SectionTitle id="activity" tone="blue" icon={<IconHistory size={18} stroke={2} />}>
               Activity
@@ -937,22 +962,26 @@ export default async function LeadDetailPage({
               <Timeline items={timeline} />
             )}
           </section>
+          </MobileFold>
         </aside>
       </div>
 
 
-      <section id="calls" className="mt-8 scroll-mt-6">
-        <div className="mb-4 flex items-baseline justify-between gap-4">
+      <section id="calls" className="mt-8 scroll-mt-6 max-md:!mt-3 max-md:scroll-mt-16">
+        <MobileFold title="Calls" hint={lead.calls.length || null} anchor="calls">
+        <div className="mb-4 flex items-baseline justify-between gap-4 max-md:hidden">
           <h2 className="display text-xl font-semibold">Calls</h2>
           <p className="helper-text text-sm text-muted">
             Alongside the next follow-up date, not instead of it
           </p>
         </div>
         <CallLog calls={lead.calls} addAction={addCall} />
+        </MobileFold>
       </section>
 
-      <section id="scorecard" className="mt-8 scroll-mt-6">
-        <div className="mb-4 flex items-baseline justify-between gap-4">
+      <section id="scorecard" className="mt-8 scroll-mt-6 max-md:!mt-3 max-md:scroll-mt-16">
+        <MobileFold title="Full scorecard" anchor="scorecard">
+        <div className="mb-4 flex items-baseline justify-between gap-4 max-md:hidden">
           <h2 className="display text-xl font-semibold">ICP Scorecard</h2>
           <p className="helper-text max-w-xl text-right text-sm text-muted">
             Fit is judged first; signals only rank fits against each other
@@ -978,6 +1007,7 @@ export default async function LeadDetailPage({
             />
           )}
         </div>
+        </MobileFold>
       </section>
     </div>
   );
