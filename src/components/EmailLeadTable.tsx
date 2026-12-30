@@ -716,7 +716,7 @@ function PhoneCard({ row, tagLost, inboxOrder }: { row: EmailLeadRow; tagLost: b
               (/follow-up \d+ due .+$/.exec(row.sequence)?.[0].replace(/^f/, "F") ?? row.sequence)
             : EMAIL_LEAD_NEXT[row.status];
   return (
-    <Link href={`/pipeline/${row.id}`} className="card card-interactive block p-4">
+    <Link href={`/pipeline/${row.id}`} className="card card-interactive block px-4 pb-3 pt-3.5">
       <span className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 items-start gap-2.5">
           <span
@@ -725,7 +725,7 @@ function PhoneCard({ row, tagLost, inboxOrder }: { row: EmailLeadRow; tagLost: b
           />
           <span className="line-clamp-3 text-[16px] font-medium leading-[22px] text-ink">{row.shortName}</span>
         </span>
-        <span className="shrink-0">
+        <span className="flex shrink-0">
           {row.toSend ? (
             <EmailStepBadge label={row.toSend.step === 0 ? "Ready" : row.toSend.label} tone={row.toSend.step === 0 ? "teal" : "blue"} />
           ) : blocked ? (
@@ -738,10 +738,10 @@ function PhoneCard({ row, tagLost, inboxOrder }: { row: EmailLeadRow; tagLost: b
         </span>
       </span>
       {/* Its own line, the card's full width, so a long address is read whole. */}
-      <span className={`mt-1 block truncate pl-[18px] text-sm ${row.email && !row.form ? "text-ink-soft" : "text-muted"}`}>
+      <span className="block truncate pl-[18px] text-[13px] leading-5 text-muted">
         {row.form ? "Contact form" : (row.email ?? "No email yet")}
       </span>
-      <span className="mt-3 flex items-center justify-between gap-3 pl-[18px] text-[13px]">
+      <span className="mt-3.5 flex items-center justify-between gap-3 border-t border-line/60 pl-[18px] pt-3 text-[13px] leading-5">
         <span className="flex min-w-0 items-center gap-2 [&>*]:!ml-0">
           <span className={`min-w-0 truncate ${waiting ? "text-muted" : "font-medium text-accent"}`}>
             {next}
