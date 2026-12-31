@@ -2467,9 +2467,25 @@ html[data-mode="pro"] :is(.helper-text, .guided-only):first-child + * {
 @media (max-width: 767px) {
   .dash-compact {
     padding-top: 0 !important;
+    /* The first screen ends with the Now card, and US business hours starts
+       just under the tab bar rather than peeking over it. That is the natural
+       fit on a 375 x 812 screen (about 730px between the insets); on one a little
+       taller the spare height is shared by the two rows of numbers and the
+       three rows of Now. */
+    /* Not 0px: the build shortens that to 0, which calc() cannot add to a
+       length, and the padding it is part of goes with it. */
+    --roomy: 0.01px;
   }
+  @media (max-height: 900px) {
+    .dash-compact {
+      --roomy: clamp(0px, calc((100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 730px) / 5), 14px);
+    }
+  }
+  .dash-compact .now-row { min-height: calc(57px + var(--roomy)); }
   .dash-compact h1.display { font-size: 21px; font-weight: 500; letter-spacing: -0.015em; }
-  .dash-compact h1.display + p { margin-top: 3px; font-size: 12.5px; line-height: 18px; }
+  /* Two lines are kept for the quote whether or not it fills them, so a short
+     one does not pull the page up. */
+  .dash-compact h1.display + p { margin-top: 3px; min-height: 36px; font-size: 12.5px; line-height: 18px; }
   main .dash-compact h2.display.text-xl { font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: -0.005em; }
 
   .dash-compact > .mt-4,
@@ -2488,7 +2504,7 @@ html[data-mode="pro"] :is(.helper-text, .guided-only):first-child + * {
   .dash-compact .segment { height: 36px; min-height: 36px; padding: 3px; border-radius: 9px; }
   .dash-compact .segment-item { height: 28px; border-radius: 7px; }
 
-  .dash-compact .card-kpi.kpi-compact { padding: 11px 12px; }
+  .dash-compact .card-kpi.kpi-compact { padding: calc(11px + var(--roomy) / 2) 12px; }
   .dash-compact .card-kpi .font-medium.text-muted { font-weight: 400; letter-spacing: -0.005em; }
   .dash-compact .card-kpi .text-\[28px\] { margin-top: 3px; font-size: 23px; font-weight: 500; letter-spacing: -0.03em; }
   .dash-compact .card-kpi .mt-2.flex { margin-top: 5px; font-size: 11.5px; }
