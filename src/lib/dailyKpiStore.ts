@@ -74,7 +74,7 @@ export async function loadDailyKpiRange(
   const end = addDays(toUtcDay(through), 1); // exclusive
   const inRange = { gte: start, lt: end };
 
-  const [candidates, scoredLeads, messaged, replies, discoveryCalls, booked] =
+  const [candidates, scoredLeads, emailsSent, messaged, replies, discoveryCalls, booked] =
     await Promise.all([
       // Qualified — the discovery half. A candidate that came out of the queue
       // at A or B tier on that day cleared the bar, whether or not anybody has
@@ -114,23 +114,26 @@ export async function loadDailyKpiRange(
           icpGapRemarketing: true,
         },
       }),
-      // Messages sent — leads that have reached the Contacted stage
-      // (CONTACTED_STAGES in src/lib/constants.ts), filed under the day they
-      // moved there.
+      // Messages sent — the email half: every email marked sent, Email 1 and
+      // follow-ups alike, filed under the day it went (EmailSend.sentAt). It
+      // counted only stage moves before, and marking an email sent does not
+      // move the stage, so a night of 28 emails read as 0.
+      prisma.emailSend.findMany({
+        where: { sentAt: inRange },
+        select: { sentAt: true },
+      }),
+      // Messages sent — everything that is not email: leads that have reached
+      // the Contacted stage (CONTACTED_STAGES in src/lib/constants.ts), filed
+      // under the day they moved there (stageChangedAt, which is written only
+      // when the stage value changes — src/lib/leadStage.ts).
       //
-      // The stage is the record of the approach rather than
-      // connectionRequestSentAt, which was one optional field on the lead that
-      // only counted what somebody remembered to tick.
-      //
-      // The day comes off stageChangedAt, which is written only when the stage
-      // value actually changes (src/lib/leadStage.ts). It was updatedAt until
-      // that column existed, and that was an approximation with a real cost: a
-      // lead approached three weeks ago and edited this morning counted as
-      // this morning's outreach.
+      // A lead with any email marked sent is left out, because its emails are
+      // already counted above and the stage move is the same approach again.
       prisma.lead.findMany({
         where: {
           stage: { in: [...CONTACTED_STAGES] },
           stageChangedAt: inRange,
+          emailSends: { none: {} },
         },
         select: { stageChangedAt: true },
       }),
@@ -198,6 +201,7 @@ export async function loadDailyKpiRange(
       count(score.model === "v2" ? lead.icpBreakdownAt : lead.icpScoredAt, "qualifiedLeads");
     }
   }
+  for (const e of emailsSent) count(e.sentAt, "messagesSent");
   for (const l of messaged) count(l.stageChangedAt, "messagesSent");
   for (const l of replies) count(l.repliedAt, "repliesReceived");
 

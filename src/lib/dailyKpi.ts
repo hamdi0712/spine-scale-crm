@@ -52,7 +52,7 @@ export const DAILY_KPI_LABELS: Record<DailyKpiKey, string> = {
 // will be measured against.
 export const DAILY_KPI_BLURBS: Record<DailyKpiKey, string> = {
   qualifiedLeads: "Scored A or B tier",
-  messagesSent: "Leads that reached Contacted",
+  messagesSent: "Emails sent, plus leads contacted another way",
   repliesReceived: "Marked replied on the lead",
   meetingsBooked: "Discovery calls booked",
 };
