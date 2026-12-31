@@ -132,7 +132,9 @@ export function MobileTopBar() {
   // set off by whitespace rather than a divider or a frosted background.
   if (pathname === "/") {
     return (
-      <header className="px-4 pt-[calc(env(safe-area-inset-top)+10px)] md:hidden">
+      // 25px clear of the status bar: iOS blurs what sits closer to it than
+      // that, and the logo was in it.
+      <header className="px-4 pt-[calc(env(safe-area-inset-top)+25px)] md:hidden">
         <div className="flex h-11 items-center gap-3">
           <Link href="/" aria-label="Dashboard" className="flex shrink-0 items-center gap-2.5">
             <LogoIconChip className="!h-8 !w-8 !rounded-[8px]" />
