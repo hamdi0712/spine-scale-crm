@@ -519,8 +519,14 @@ function offersSurgery(q: string[]): boolean {
 const PI_MAIN_BUSINESS =
   /\b(only|exclusively|solely|primarily|specializ\w*|speciali[sz]e|dedicated to|focus(?:ed|es)? (?:on|exclusively)|devoted to)\b[^.]{0,60}\b(personal[\s-]injury|auto|car|accident|whiplash|lien|attorney|pi)\b|\b(personal[\s-]injury|auto[\s-]accident|car[\s-]accident|auto[\s-]injury)\s+(chiropract\w*|clinic|center|centre|practice|specialists?|doctors?|physicians?)\b/i;
 
+// The tagline form of the same claim: a line that opens on personal injury and
+// goes on to list workers' comp or auto accidents beside it ("Personal injury,
+// workers' comp, and auto accident care at multiple locations").
+const PI_TAGLINE =
+  /^\W*(?:personal[\s-]injury|pi)\b[^.]{0,40}\b(?:workers?[’']?s?[’']?\s+comp\w*|auto|car|accidents?)\b/i;
+
 export function isPiMainBusiness(quote: string): boolean {
-  return PI_MAIN_BUSINESS.test(quote);
+  return PI_MAIN_BUSINESS.test(quote) || PI_TAGLINE.test(quote);
 }
 
 // The clinic calling itself a personal injury clinic in its own words: "Reno's
