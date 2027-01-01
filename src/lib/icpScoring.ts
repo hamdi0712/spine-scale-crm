@@ -476,13 +476,40 @@ export function isNegatedQuote(quote: string, label: string, kind: string = "gen
     ...(kind === "pi_lien" ? PI_TERMS : []),
   ]);
   const q = words(quote);
+  // "Surgical & Non-Surgical Care": one of the two is offered, so the quote
+  // is not a denial. Only for the surgical line — everywhere else the first
+  // negation still decides.
+  if (/\bsurgical\b/i.test(label)) {
+    for (const t of SURGICAL_TERMS) terms.add(t);
+    if (offersSurgery(q)) return false;
+  }
   for (let i = 0; i < q.length; i++) {
     if (!NEGATION.test(q[i])) continue;
-    for (let j = i + 1; j <= i + 3 && j < q.length; j++) {
+    // "non" is a prefix: it governs the word it is joined to and no further,
+    // so "non-surgical regenerative injection" does not deny the injection.
+    const reach = q[i] === "non" ? 1 : 3;
+    for (let j = i + 1; j <= i + reach && j < q.length; j++) {
       if (terms.has(q[j]) || terms.has(q[j].replace(/s$/, ""))) return true;
     }
   }
   return false;
+}
+
+const SURGICAL_TERMS = ["surgical", "surgery", "surgeries", "surgeon", "surgeons", "neurosurgeon", "neurosurgeons", "neurosurgery"];
+// Words that turn a mention of surgery into the thing being kept away from:
+// "avoid surgery", "an alternative to spine surgery", "before surgery".
+const AWAY_FROM = /^(avoid\w*|prevent\w*|alternatives?|instead|before|rather|replac\w*|nonsurgical)$/;
+
+// Surgery named as something the clinic does: a surgical word with no denial
+// and no "avoid" in the four words before it.
+function offersSurgery(q: string[]): boolean {
+  return q.some((w, i) => {
+    if (!SURGICAL_TERMS.includes(w)) return false;
+    if (q[i - 1] === "non") return false;
+    const before = q.slice(Math.max(0, i - 4), i);
+    // A "non" further back governs its own word, not this one.
+    return !before.some((b) => (b !== "non" && NEGATION.test(b)) || AWAY_FROM.test(b));
+  });
 }
 
 // Personal injury as the main business, not one option among others: "we
@@ -490,10 +517,42 @@ export function isNegatedQuote(quote: string, label: string, kind: string = "gen
 // "we specialize in car accident injuries". "We accept liens" or "we work with
 // attorneys" beside regular care is one payment route, not the business.
 const PI_MAIN_BUSINESS =
-  /\b(only|exclusively|solely|primarily|specializ\w*|speciali[sz]e|dedicated to|focus(?:ed|es)? (?:on|exclusively)|devoted to)\b[^.]{0,60}\b(personal[\s-]injury|auto|car|accident|whiplash|lien|attorney|pi)\b|\b(personal[\s-]injury|auto[\s-]accident|car[\s-]accident|auto[\s-]injury)\s+(chiropract\w*|clinic|center|centre|practice|specialists?)\b/i;
+  /\b(only|exclusively|solely|primarily|specializ\w*|speciali[sz]e|dedicated to|focus(?:ed|es)? (?:on|exclusively)|devoted to)\b[^.]{0,60}\b(personal[\s-]injury|auto|car|accident|whiplash|lien|attorney|pi)\b|\b(personal[\s-]injury|auto[\s-]accident|car[\s-]accident|auto[\s-]injury)\s+(chiropract\w*|clinic|center|centre|practice|specialists?|doctors?|physicians?)\b/i;
+
+// The tagline form of the same claim: a line that opens on personal injury and
+// goes on to list workers' comp or auto accidents beside it ("Personal injury,
+// workers' comp, and auto accident care at multiple locations").
+const PI_TAGLINE =
+  /^\W*(?:personal[\s-]injury|pi)\b[^.]{0,40}\b(?:workers?[’']?s?[’']?\s+comp\w*|auto|car|accidents?)\b/i;
 
 export function isPiMainBusiness(quote: string): boolean {
-  return PI_MAIN_BUSINESS.test(quote);
+  return PI_MAIN_BUSINESS.test(quote) || PI_TAGLINE.test(quote);
+}
+
+// The clinic calling itself a personal injury clinic in its own words: "Reno's
+// trusted personal injury chiropractic clinic". Narrower than the test above,
+// because it is run over whole pages: "personal injury chiropractor" is also
+// the title of a service page at plenty of ordinary clinics.
+const PI_IDENTITY =
+  /\b(?:personal[\s-]injury|auto[\s-]accident|car[\s-]accident|auto[\s-]injury)(?:\s+(?:chiropractic|medical|pain|treatment|rehab\w*|and|&|wellness)){0,3}\s+(?:clinic|practice|center|centre)\b/i;
+
+// The model flags a PI clinic but may quote the weaker line ("we bill on a lien
+// basis") while the page says outright what it is. Only ever asked once the
+// model has flagged it on a real quote, and only of the clinic's own pages.
+export function piIdentityCitation(docs: EvidenceDoc[], label: string): Citation | null {
+  const notSite = new Set([SOURCE_ADS, SOURCE_LOCATION, SOURCE_CONTACT, SOURCE_MAPS, SOURCE_LINKEDIN]);
+  for (const doc of docs) {
+    if (notSite.has(doc.source)) continue;
+    for (const line of doc.text.split(/[\n.!?|]+/)) {
+      const clean = line.replace(/\s+/g, " ").trim();
+      const hit = clean.match(PI_IDENTITY);
+      if (!hit || isNegatedQuote(clean, label, "pi_lien")) continue;
+      const at = hit.index ?? 0;
+      const quote = clean.length <= 200 ? clean : clean.slice(Math.max(0, at - 80), at + hit[0].length + 80).trim();
+      return { quote, source: doc.source };
+    }
+  }
+  return null;
 }
 
 export function isAbsenceOrHedge(reason: string): boolean {
@@ -939,6 +998,10 @@ function judgeDisqualifiers(
       );
     }
     if (kind === "pi_lien" && !isPiMainBusiness(citation.quote)) {
+      const identity = piIdentityCitation(docs, label);
+      if (identity) {
+        return { id, label, triggered: true, citation: identity, reason: clip(reason, 240), source: "assist", discarded: null };
+      }
       return clear(
         "Not triggered.",
         `Flagged, but the quote does not show personal injury as the main business (“${clip(citation.quote, 120)}”). Accepting liens or working with attorneys beside regular care is one option, not a PI practice.`,
